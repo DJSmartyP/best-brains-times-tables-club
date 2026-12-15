@@ -1,0 +1,32 @@
+/* Layered 360 × 420 toy renders. A paint overlay only affects the masked body. */
+.toy-avatar{display:block;position:relative;isolation:isolate;width:100%;max-width:320px;aspect-ratio:6/7;margin-inline:auto;line-height:0;pointer-events:none}
+.toy-avatar .toy-layer{position:absolute;display:block;inset:0;width:100%;height:100%;max-width:none;max-height:none;object-fit:contain;user-select:none}
+.toy-avatar .toy-tint,.toy-avatar .toy-finish{-webkit-mask:var(--toy-mask) center/100% 100% no-repeat;mask:var(--toy-mask) center/100% 100% no-repeat}
+.toy-avatar .toy-tint{background:var(--toy-paint);mix-blend-mode:multiply;opacity:.84}
+.toy-avatar .toy-finish{opacity:.32;mix-blend-mode:screen}
+.toy-finish-swirl{background:repeating-radial-gradient(ellipse at 18% 20%,transparent 0 17%,var(--toy-finish) 21%,transparent 25%)}
+.toy-finish-fade{background:linear-gradient(155deg,transparent 27%,var(--toy-finish) 66%,transparent 86%)}
+.toy-finish-stripe{background:repeating-linear-gradient(145deg,transparent 0 11%,var(--toy-finish) 11% 15%,transparent 20% 24%)}
+.toy-finish-orbit{background:radial-gradient(ellipse at 51% 52%,transparent 43%,var(--toy-finish) 52%,transparent 68%)}
+.toy-finish-glint{background:linear-gradient(140deg,transparent 30%,var(--toy-finish) 42%,transparent 50%,var(--toy-finish) 54%,transparent 58%)}
+.toy-finish-speckle{background:radial-gradient(circle at 32% 37%,var(--toy-finish) 0 9%,transparent 13%) 0 0/24% 17%,radial-gradient(circle at 25% 71%,var(--toy-finish) 0 7%,transparent 11%) 0 0/17% 23%}
+.hero-art .toy-avatar{z-index:1;width:min(100%,290px,calc(33svh * 6 / 7));filter:drop-shadow(0 12px 14px #08234068)}
+.stage-inner .toy-avatar,.lab-stage .toy-avatar{width:min(100%,260px,calc(42svh * 6 / 7));filter:drop-shadow(0 9px 11px #0d2e5260)}
+.quest-buddy .toy-avatar{width:100%;max-width:180px}
+.pupil-level .toy-avatar{width:min(100%,120px)}
+.parent-hero .toy-avatar{width:min(100%,162px)}
+.item .toy-avatar{width:62px;margin-inline:auto}
+.contact .item .toy-avatar{width:74px}
+.compare .toy-avatar{width:min(100%,130px)}
+.toy-alone-shoes .toy-shoes{transform:translateY(-30%) scale(1.24)}
+.toy-alone-wear .toy-wear{transform:translateY(13%) scale(1.14)}
+@media (max-width:680px){
+  .hero-art .toy-avatar{width:min(100%,150px,calc(25svh * 6 / 7))}
+  .stage-inner .toy-avatar,.lab-stage .toy-avatar{width:min(100%,165px,calc(31svh * 6 / 7))}
+  .parent-hero .toy-avatar{display:none}
+  .item .toy-avatar{width:52px}
+}
+@media (prefers-reduced-motion:no-preference){
+  .hero-art .toy-avatar{animation:toy-arrive .46s cubic-bezier(.15,.62,.3,1) both}
+  @keyframes toy-arrive{from{opacity:0;transform:translateY(10px) scale(.95)}to{opacity:1;transform:none}}
+}

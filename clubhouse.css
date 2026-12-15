@@ -1,0 +1,55 @@
+
+body[data-area=home]{background:#10122c;color:#fff}
+body[data-area=home] main:has(.club-entry){padding:0;max-width:none}
+body[data-area=home] .page-scenery{display:none}
+.club-entry{isolation:isolate;background:#12142e;overflow:hidden}
+.club-hero{position:relative;display:grid;align-items:center;min-height:clamp(530px,74svh,730px);padding:clamp(3rem,8vw,8rem) max(5%,calc((100vw - 1260px) / 2));background:linear-gradient(90deg,#0b1029 1%,#0c1028ed 19%,#13152cab 37%,transparent 72%),linear-gradient(0deg,#10132e,transparent 31%),url("./art/clubhouse-hero.webp") 60% 52%/cover; background-color:#171c3b}
+.club-copy{max-width:560px;position:relative;z-index:1}.club-kicker{display:flex;align-items:center;gap:.55em;color:#a6eee8;font-weight:900;font-size:clamp(.65rem,1.2vw,.8rem);letter-spacing:.12em}
+.club-kicker span{width:5px;height:5px;border-radius:50%;background:#a6eee8}
+.club-copy h1{font-size:clamp(3.35rem,7.1vw,7rem);line-height:.9;letter-spacing:-.065em;margin:.18em 0 .26em;font-weight:950;color:#fff;max-width:none;text-shadow:0 5px 30px #0d1028bb}
+.club-copy h1 em{font-style:normal;color:#ffdd75}
+.club-copy p{color:#fff2dd;font-weight:750;font-size:clamp(1rem,2vw,1.5rem);margin:0 0 1rem}
+.club-copy small{display:block;font-size:.86rem;color:#dce9fb;margin-top:.7rem;font-weight:700}
+.club-copy .club-play{background:#ffdc61;color:#2e1f41;border:2px solid #ffef9d;box-shadow:0 6px 0 #aa681f,0 14px 28px #0007;font-weight:950;font-size:clamp(1.08rem,2.2vw,1.32rem);min-height:55px;padding:.65em 1.25em}
+.club-copy .club-play:hover{background:#ffe890;transform:translateY(-2px)}
+.club-profile{position:absolute;z-index:1;bottom:1rem;right:max(5%,calc((100vw - 1260px) / 2));max-width:90%;display:flex;align-items:center;gap:.55rem;padding:.2rem .45rem .2rem .3rem;border-radius:16px;background:#0d1837f5;border:1px solid #789ebc8f;color:#fff}
+.club-profile .toy-avatar{width:39px;height:46px}.club-profile strong,.club-profile span{display:block}.club-profile div span{font-size:.7rem;color:#c5d8ed}.club-profile .club-progress{min-height:42px;padding:0 .7em;background:#213968;color:#fff;border:1px solid #506a9a}
+.club-door-section{max-width:1380px;padding:clamp(1.2rem,3.2vw,3.25rem) max(4vw,1rem) 1rem;margin:auto}.club-section-head h2{color:#fff;font-size:clamp(1.6rem,4vw,3rem);margin:.2em 0 .48em;line-height:1}
+.club-doors{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(.6rem,1.5vw,1.3rem)}
+.club-door{--ink:#a9f5dc;--glass:#174554;--shadow:#132c44;position:relative;display:flex;min-width:0;flex-direction:column;align-items:flex-start;min-height:196px;text-align:left;padding:clamp(.65rem,1.5vw,1.32rem);border:2px solid color-mix(in srgb,var(--ink) 66%,transparent);border-radius:17px;box-shadow:0 5px 0 var(--shadow);background:radial-gradient(circle at 80% 20%,var(--glass) 5%,transparent 65%),linear-gradient(145deg,#191c3e,#161b37);color:#fff;cursor:pointer;overflow:hidden}
+.club-door:hover{transform:translateY(-3px);background-color:var(--glass);filter:brightness(1.17)}
+.club-door:focus-visible,.club-entry button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.door-gold{--ink:#ffdea0;--glass:#6e492d;--shadow:#452d38}.door-rose{--ink:#ffb9ea;--glass:#653b62;--shadow:#3f2b4e}.door-blue{--ink:#b7deff;--glass:#2b4881;--shadow:#222f63}
+.door-ticket{color:var(--ink);letter-spacing:.10em;font-size:.75rem;font-weight:950;line-height:1.2}
+.door-icon{font-family:system-ui,sans-serif;filter:drop-shadow(0 3px 0 #161831);color:var(--ink);font-weight:900;font-size:clamp(2rem,4vw,3.65rem);line-height:1.2;margin:.08em 0}
+.club-door strong{font-size:clamp(1rem,2vw,1.36rem);line-height:1.05;display:block;margin-bottom:.3em}.club-door small{font-size:clamp(.72rem,1.2vw,.86rem);line-height:1.22;color:#e4eafa;padding-right:.8rem}.door-arrow{position:absolute;bottom:.5rem;right:.6rem;color:var(--ink);font-size:1.1rem}
+.club-adults{padding:.3rem max(4vw,1rem) 1rem;max-width:1380px;margin:auto;display:flex;gap:.3rem;flex-wrap:wrap}.club-adults button{color:#d1def4}
+@media(max-width:720px){
+ .club-hero{align-items:end;min-height:579px;padding:260px 6% 75px;background:linear-gradient(0deg,#10132e 3%,#10132ef2 29%,#12152a5c 53%,transparent 78%),url("./art/clubhouse-hero.webp") 68% top/auto 73% no-repeat,#12162e}
+ .club-copy h1{font-size:clamp(2.9rem,11vw,5rem);max-width:unset}.club-copy small{font-size:.74rem}
+ .club-profile{bottom:.65rem;left:6%;right:auto}.club-doors{grid-template-columns:repeat(2,minmax(0,1fr))}.club-door{min-height:147px}
+}
+@media(max-width:370px){.club-hero{min-height:515px;padding-top:220px}.club-copy h1{font-size:clamp(2.38rem,11vw,3.4rem)}.club-profile .club-progress{font-size:.78rem}.club-door small{padding-right:.45rem}}
+@media(prefers-reduced-motion:reduce){.club-entry button{transition:none!important;transform:none!important}}
+
+.club-door::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#181d3c 7%,#181d3c9c 49%,#181d3c30),var(--tile-art) 55% 50%/cover no-repeat;opacity:.8}
+.door-mint{--tile-art:url('./art/club-speed.webp')}.door-gold{--tile-art:url('./art/club-practice.webp')}.door-rose{--tile-art:url('./art/club-wardrobe.webp')}.door-blue{--tile-art:url('./art/club-worlds.webp')}
+.club-door>span:not(.door-arrow),.club-door>strong,.club-door>small{position:relative}
+.club-door strong,.club-door small{text-shadow:0 1px 3px #10162d}
+.club-entry .club-adults .button:hover{color:#fff}
+
+@keyframes clubhouse-glow{0%,100%{opacity:.32}50%{opacity:.62}}
+.club-hero::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 17% 27% at 72% 38%,#5effdf2c,transparent);animation:clubhouse-glow 6s ease-in-out infinite}
+@media(max-width:720px){.club-hero::before{background:radial-gradient(ellipse 32% 18% at 74% 20%,#5effdf25,transparent)}}
+@media(prefers-reduced-motion:reduce){.club-hero::before{animation:none}}
+.reduce-motion .club-hero::before{animation:none}
+
+@media(max-width:720px){
+ body:is([data-area=home],[data-area=lab]) .bar{gap:3px 8px;padding:5px 9px 7px}
+ body:is([data-area=home],[data-area=lab]) .bar .brand{gap:5px}
+ body:is([data-area=home],[data-area=lab]) .bar .brand-logo{width:75px}
+ body:is([data-area=home],[data-area=lab]) .bar .bolts{padding:.28rem .53rem;font-size:.78rem}
+ body:is([data-area=home],[data-area=lab]) .bar nav{gap:1px;justify-content:space-between;flex-wrap:nowrap}
+ body:is([data-area=home],[data-area=lab]) .bar nav button,body:is([data-area=home],[data-area=lab]) .bar nav summary{font-size:clamp(.72rem,2.65vw,.85rem);min-height:39px;padding:0 .3rem;display:grid;place-items:center}
+ body:is([data-area=home],[data-area=lab]) .bar nav .nav-dropdown button{min-height:44px;padding:0 .55rem;place-items:center start}
+}
