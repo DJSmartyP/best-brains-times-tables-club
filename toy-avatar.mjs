@@ -29,6 +29,7 @@ export function toyLayers(p = {}, alone = '') {
   const look = choices.look.has(p.look) ? p.look : 'plain';
   return {
     body:alone ? '' : asset(brain+'-body'),
+    folds:alone ? '' : './art/toys/brain-folds-v1.svg',
     face:alone ? '' : asset('face'),
     shoes:alone === 'wear' ? '' : asset('shoe-'+shoes),
     wear:wear !== 'plain' && alone !== 'shoes' ? asset('wear-'+wear) : '',
@@ -43,13 +44,13 @@ export function toyArt(p = {}, alone = '') {
   p ||= {};
   alone = alone === 'wear' || alone === 'shoes' ? alone : '';
   if(p.brain && !choices.brain.has(p.brain)) return legacyArt(p,alone);
-  const {body,face,shoes,wear,colour,effect,ink} = toyLayers(p,alone);
+  const {body,folds,face,shoes,wear,colour,effect,ink} = toyLayers(p,alone);
   const img = (src,type) => src ? '<img class="toy-layer toy-'+type+'" src="'+src+'" alt="" decoding="async" width="360" height="420" draggable="false">' : '';
   return '<span class="toy-avatar'+(alone?' toy-alone toy-alone-'+alone:'')+'" aria-hidden="true"'+(body?' style="--toy-mask:url(\''+body+'\');--toy-paint:'+colour.hex+(ink?';--toy-finish:'+ink:'')+'"':'')+'>'+
     img(body,'body')+
     (body && colour.id !== 'plain'?'<span class="toy-layer toy-tint"></span>':'')+
     (body && effect?'<span class="toy-layer toy-finish toy-finish-'+effect+'"></span>':'')+
-    img(face,'face')+img(shoes,'shoes')+img(wear,'wear')+'</span>';
+    img(folds,'folds')+img(face,'face')+img(shoes,'shoes')+img(wear,'wear')+'</span>';
 }
 
 // Flatten the same artwork for portable report images, without flattening the
@@ -72,8 +73,8 @@ function decode(src) {
 export async function toyImageUrl(p) {
   if(typeof document === 'undefined' || typeof Image === 'undefined') return null;
   try {
-    const {body,face,shoes,wear,colour,ink,effect} = toyLayers(p);
-    const layers = await Promise.all([body,face,shoes,wear].map(decode));
+    const {body,folds,face,shoes,wear,colour,ink,effect} = toyLayers(p);
+    const layers = await Promise.all([body,folds,face,shoes,wear].map(decode));
     const canvas = document.createElement('canvas');
     const w = canvas.width = 360, h = canvas.height = 420;
     const ctx = canvas.getContext('2d');
@@ -112,7 +113,16 @@ export async function toyImageUrl(p) {
       }
       ctx.putImageData(pixels,0,0);
     }
-    for(const layer of layers.slice(1)) if(layer) ctx.drawImage(layer,0,0,w,h);
+    if(layers[1]){
+      const relief = document.createElement('canvas');
+      relief.width = w; relief.height = h;
+      const shade = relief.getContext('2d');
+      shade.drawImage(layers[1],0,0,w,h);
+      shade.globalCompositeOperation = 'destination-in';
+      shade.drawImage(layers[0],0,0,w,h);
+      ctx.drawImage(relief,0,0);
+    }
+    for(const layer of layers.slice(2)) if(layer) ctx.drawImage(layer,0,0,w,h);
     return canvas.toDataURL('image/png');
   } catch {
     return null;
