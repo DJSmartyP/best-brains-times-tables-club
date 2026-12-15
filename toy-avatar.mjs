@@ -1,4 +1,4 @@
-import {art as legacyArt, items} from './avatar.mjs';
+import {items} from './avatar.mjs';
 
 export const toyPalette = Object.freeze([
   {id:'plain',name:'Unpainted',hex:'#e9e4da'},
@@ -23,7 +23,7 @@ export const toyColour = p => paletteById.get(typeof p === 'string' ? p : p?.col
 
 export function toyLayers(p = {}, alone = '') {
   p ||= {};
-  const brain = choices.brain.has(p.brain) ? p.brain : 'pip';
+  const brain = 'pip';
   const wear = choices.wear.has(p.wear) ? p.wear : 'plain';
   const shoes = choices.shoes.has(p.shoes) && p.shoes !== 'plain' ? p.shoes : 'default';
   const look = choices.look.has(p.look) ? p.look : 'plain';
@@ -42,7 +42,6 @@ export function toyLayers(p = {}, alone = '') {
 export function toyArt(p = {}, alone = '') {
   p ||= {};
   alone = alone === 'wear' || alone === 'shoes' ? alone : '';
-  if(p.brain && !choices.brain.has(p.brain)) return legacyArt(p,alone);
   const {body,face,shoes,wear,colour,effect,ink} = toyLayers(p,alone);
   const img = (src,type) => src ? '<img class="toy-layer toy-'+type+'" src="'+src+'" alt="" decoding="async" width="360" height="420" draggable="false">' : '';
   return '<span class="toy-avatar'+(alone?' toy-alone toy-alone-'+alone:'')+'" aria-hidden="true"'+(body?' style="--toy-mask:url(\''+body+'\');--toy-paint:'+colour.hex+(ink?';--toy-finish:'+ink:'')+'"':'')+'>'+

@@ -30,3 +30,16 @@
   .hero-art .toy-avatar{animation:toy-arrive .46s cubic-bezier(.15,.62,.3,1) both}
   @keyframes toy-arrive{from{opacity:0;transform:translateY(10px) scale(.95)}to{opacity:1;transform:none}}
 }
+
+/* Buddy wardrobe: compact, readable labels rather than colour-only controls. */
+.palette-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:.65rem}
+.buddy-count,.unlock-step{padding:.28em .55em;border-radius:.5rem;background:#dff1ff;color:#173960;font-weight:750;white-space:nowrap;font-size:.75rem}
+.unlock-step{display:table;margin-top:.32rem}
+.buddy-colours{display:grid;grid-template-columns:repeat(auto-fit,minmax(5.3rem,1fr));gap:.45rem;margin:.8rem 0}
+.buddy-colour{display:grid;justify-items:center;align-content:start;gap:.18rem;padding:.55rem .16rem;min-height:5rem;border:1px solid #c6d8e7;border-radius:.75rem;background:#f8fcff;color:#173653;line-height:1.2;cursor:pointer;font-size:.83rem}
+.buddy-colour small{font-size:.67rem;line-height:1.25}
+.buddy-colour.is-selected{border-color:#246ac3;box-shadow:inset 0 0 0 1px #246ac3;background:#e8f5ff}
+.buddy-colour:focus-visible{outline:3px solid #1759af;outline-offset:2px}
+.buddy-swatch{width:1.65rem;height:1.65rem;border-radius:50%;background:var(--paint);border:1px solid #0003;box-shadow:inset 0 3px 3px #fff7}
+.buddy-name{margin:0 0 .75rem}.buddy-name summary span{font-weight:600;margin-inline-start:.4rem}
+@media(max-width:440px){.buddy-colours{grid-template-columns:repeat(3,minmax(0,1fr))}}

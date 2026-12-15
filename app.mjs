@@ -1,22 +1,23 @@
 import {all,tables,shuffle,key,form,run,correct,blank,practiceDone,migrateProgress,practiceSeconds,speedRound} from './engine.mjs';
 import {items,inventory,art as legacyArt,brainNameParts,savedBrainAlias} from './avatar.mjs';
-import {toyArt as art,toyPalette,toyColour,validToyColour,toyImageUrl} from './toy-avatar.mjs?v=11';
+import {toyArt as art,toyPalette,toyColour,validToyColour,toyImageUrl} from './toy-avatar.mjs?v=12';
 import {platform,worldMeter,groupsHint,stageFinish} from './motion.mjs';
 import {worlds,getWorld,worldTexture} from './worlds.mjs';
-import {rewards,owned,offer,buy,migrateRewards,costLabel,rewardEntry} from './rewards.mjs';
+import {rewards,owned,offer,buy,migrateRewards,costLabel,rewardEntry,rewardTrack} from './rewards.mjs?v=12';
 import {recordEvidence,reportData,createParentPdf,logoJpeg,reportJpeg,childProgress,reportWorldScene,matrixTables,evidenceStyles,factStatus} from './parents.mjs';
 const root=document.querySelector('#root'),say=document.querySelector('#announce'), storage='bb-times-tables-v1';
 let s=blank();try{let x=JSON.parse(localStorage.getItem(storage));if(x?.profile&&x?.facts)s=x}catch{}
 migrateRewards(s);migrateProgress(s);
 const save=()=>{try{localStorage.setItem(storage,JSON.stringify(s))}catch{}};
+save();
 const logoUrl='art/best-brains-logo.svg';
-let page='home',tab='brain',note='',preview=null,pace=0,noPad=false,game=null,clock=null,result=null,worldNote='',worldPreview=null;
+let page='home',tab='wear',note='',preview=null,pace=0,noPad=false,game=null,clock=null,result=null,worldNote='',worldPreview=null;
 const currentWorld=()=>getWorld(s.world);
 const focusPrefs=()=>!!s.focusMode;
 const worldArt=(w,cls='')=>'<div class="world-art '+cls+'" data-world="'+w.id+'" aria-hidden="true"></div>';
 const names={home:'Clubhouse',practice:'Practise',mock:'MTC Mock',lab:'Brain Lab',progress:'Progress',assets:'Contact sheet',worlds:'Worlds',parents:'Parents'};
-const namesSlot={brain:'Characters',wear:'Accessories',look:'Upgrades',shoes:'Shoes'};
-const starter={brain:'pip',wear:'plain',look:'plain',shoes:'plain'};
+const namesSlot={wear:'Accessories',shoes:'Shoes',look:'Finishes'};
+const starter={brain:'pip',colour:'plain',wear:'plain',look:'plain',shoes:'plain'};
 
 const button=(label,action,extra='')=>'<button type="button" class="button '+extra+'" data-do="'+action+'">'+label+'</button>';
 const go=(label,p,extra='')=>button(label,'go:'+p,extra);
@@ -24,7 +25,7 @@ const intro=(tag,title,sub)=>'<div class="intro"><span class="eyebrow">'+tag+'</
 const fmt=q=>q.join(' × ');
 const factTag=q=>'<span class="fact">'+fmt(q)+'</span>';
 const getItem=(slot,id)=>inventory.find(x=>x.slot===slot&&x.id===id);
-const brainName=()=>savedBrainAlias(s.brainAlias)||getItem('brain',s.profile.brain)?.name||'Pip';
+const brainName=()=>savedBrainAlias(s.brainAlias)||'Best Brains Buddy';
 
 const trouble=()=>Object.entries(s.facts).filter(([,f])=>f.struggle>0).sort((a,b)=>b[1].struggle-a[1].struggle).map(([k])=>k.split('×').map(Number));
 const nextUnlock=()=>offer(s);
@@ -33,14 +34,16 @@ function header(){
  const nav=k=>'<button type="button" data-do="go:'+k+'" '+(page===k?'aria-current="page"':'')+'>'+names[k]+'</button>';
  return '<header><div class="bar"><a href="#home" class="brand" data-do="go:home"><img class="brand-logo" src="'+logoUrl+'" alt="Best Brains"><span class="brand-product">Times Tables<br>Club</span></a><nav aria-label="Main navigation">'+['home','practice','lab','worlds'].map(nav).join('')+'<details class="nav-more"><summary>More</summary><div class="nav-dropdown">'+['progress','parents','mock'].map(nav).join('')+'</div></details></nav><span class="bolts"><span class="bolt" aria-hidden="true">ϟ</span> '+s.bolts+' '+(s.bolts===1?'Bolt':'Bolts')+'</span></div></header>';
 }
-function offerBar(){
- const n=offer(s);
+function offerBar(track='gear'){
+ const n=offer(s,track);
  if(!n)return '<div class="callout"><strong>Collection complete!</strong><p>Every reward is yours to customise and equip.</p></div>';
  const available=s.bolts>=n.price;
- return '<div class="callout offer"><div><span class="eyebrow">Next in your collection</span><strong>'+n.name+'</strong><p>'+costLabel(n.price)+' · '+(available?'Ready to buy':costLabel(n.price-s.bolts)+' to go')+'</p></div><div class="actions">'+(available?button('Buy for '+costLabel(n.price),'buy:'+n.slot+':'+n.id):button('Play to earn Bolts','quick-play','alt'))+'</div></div>';
+ const list=rewards.filter(r=>rewardTrack(r.slot)===track);
+ const step='<span class="unlock-step">Unlock '+(list.indexOf(n)+1)+' of '+list.length+'</span>';
+ return '<div class="callout offer"><div><span class="eyebrow">Next '+(track==='colour'?'colour':'gear or world')+'</span><strong>'+n.name+'</strong>'+step+'<p>'+costLabel(n.price)+' · '+(available?'Ready to buy':costLabel(n.price-s.bolts)+' to go')+'</p></div><div class="actions">'+(available?button('Unlock for '+costLabel(n.price),'buy:'+n.slot+':'+n.id):button('Play to earn Bolts','quick-play','alt'))+'</div></div>';
 }
 function rewardHint(slot,i){
- const n=rewardEntry(slot,i.id),next=offer(s);
+ const n=rewardEntry(slot,i.id),next=offer(s,rewardTrack(slot));
  return n?.key===next?.key?'Next · '+costLabel(n.price):n?'Later in the collection · '+costLabel(n.price):'Ready';
 }
 function home(){
@@ -55,7 +58,7 @@ function home(){
  '<section class="club-door-section" aria-labelledby="club-doors"><div class="club-section-head"><div><span class="club-kicker">MAKE IT YOUR CLUB</span><h2 id="club-doors">Where to next?</h2></div></div><div class="club-doors">'+tiles.map(([colour,icon,tag,title,copy,label,action])=>'<button class="club-door door-'+colour+'" data-do="'+action+'" type="button" aria-label="'+label+'"><span class="door-ticket">'+tag+'</span><span class="door-icon" aria-hidden="true">'+icon+'</span><strong>'+title+'</strong><small>'+copy+'</small></button>').join('')+'</div></section><div class="club-adults">'+go('For parents','parents','text')+go('Year 4 check practice','mock','text')+'</div></div>';
 }
 function worldPicker(){
- return intro('Explore · Collect · Equip','Choose your world','Earn one Bolt per completed timed game round you take part in. Buy one reward at a time; each new world arrives further along the collection.')+offerBar()+
+ return intro('Explore · Collect · Equip','Choose your world','Earn one Bolt per completed timed game round you take part in. Worlds unlock along the gear trail. Colour unlocks are separate.')+offerBar()+
  '<div class="world-grid">'+worlds.map(w=>{
  const unlocked=owned(s,{...w,slot:'world'}),on=w.id===currentWorld().id;
  return '<article class="world-card" data-world="'+w.id+'">'+worldArt(w)+'<div class="world-details"><span class="badge">'+(on?'Equipped':unlocked?'Owned':rewardHint('world',w))+'</span><h2>'+w.name+'</h2><p>'+w.description+'</p>'+button(on?'Equipped':unlocked?'Equip world':'Preview stage','world:'+w.id,on?'dark-outline':'sun')+'</div></article>'
@@ -66,19 +69,25 @@ function worldPicker(){
 const feature=(tag,title,sub,label,p)=>'<article class="panel feature"><span class="badge">'+tag+'</span><h3>'+title+'</h3><p>'+sub+'</p>'+go(label,p,'alt')+'</article>';
 const renameForm=()=>{
  const select=(i,label)=>'<label>'+label+'<select name="part'+i+'">'+brainNameParts[i].map(v=>'<option'+(v===s.brainAlias?.[i]?' selected':'')+'>'+v+'</option>').join('')+'</select></label>';
- return '<form id="brain-name-form" class="brain-name-form"><h3>Pick a Brain Name</h3><p>Mix two words to name your brain. No real name needed.</p><div class="brain-name-fields">'+select(0,'First word')+select(1,'Second word')+'</div><div class="actions"><button class="button sun" type="submit">Save Brain Name</button>'+button('Shuffle','alias-shuffle','alt')+(savedBrainAlias(s.brainAlias)?button('Use character name','alias-reset','alt'):'')+'</div></form>';
+ return '<form id="brain-name-form" class="brain-name-form"><h3>Pick a Buddy name</h3><p>Mix two words to name your Buddy. No real name needed.</p><div class="brain-name-fields">'+select(0,'First word')+select(1,'Second word')+'</div><div class="actions"><button class="button sun" type="submit">Save Buddy name</button>'+button('Shuffle','alias-shuffle','alt')+(savedBrainAlias(s.brainAlias)?button('Use default name','alias-reset','alt'):'')+'</div></form>';
 };
 function colourChooser(){
- const painted=toyColour(s.profile);
- return '<section class="palette-box" aria-label="Brain colours"><h3>Paint your brain</h3><p>Pick any colour. It’s free to change.</p><div class="toy-palette" aria-label="Colour choices">'+toyPalette.map(c=>'<button class="paint-choice" type="button" style="--paint:'+c.hex+'" data-do="paint:'+c.id+'" aria-label="'+c.name+'" title="'+c.name+'" aria-pressed="'+(painted.id===c.id)+'">'+(painted.id===c.id?'✓':'')+'</button>').join('')+'</div><p>Colour: <strong>'+painted.name+'</strong></p></section>';
+ const equipped=toyColour(s.profile), showing=preview?.slot==='colour'?preview.id:equipped.id;
+ const unlocked=c=>c.id==='plain'||owned(s,rewardEntry('colour',c.id));
+ const swatch=c=>{
+  const reward=rewardEntry('colour',c.id),has=unlocked(c),on=showing===c.id;
+  const label=has?(equipped.id===c.id?'Equipped':'Owned'):(reward===offer(s,'colour')?'Next · ':'Locked · ')+costLabel(reward.price);
+  return '<button class="buddy-colour'+(on?' is-selected':'')+'" type="button" style="--paint:'+c.hex+'" data-do="paint:'+c.id+'" aria-pressed="'+on+'"><span class="buddy-swatch" aria-hidden="true"></span><strong>'+c.name+'</strong><small>'+label+'</small></button>';
+ };
+ return '<section class="palette-box" aria-label="Buddy colours"><div class="palette-heading"><div><h3>Paint your Buddy</h3><p>Try any colour. Unlock new ones with Bolts.</p></div><span class="buddy-count">'+toyPalette.filter(unlocked).length+'/'+toyPalette.length+' owned</span></div><div class="buddy-colours">'+toyPalette.map(swatch).join('')+'</div><p>'+(preview?.slot==='colour'?'Preview: <strong>'+preview.name+'</strong> · '+rewardHint('colour',preview):'Equipped: <strong>'+equipped.name+'</strong>')+'</p></section>';
 }
 function lab(){
  const w=currentWorld(),show=preview?{...s.profile,[preview.slot]:preview.id}:s.profile,n=nextUnlock();
  const desc=preview?'Trying on '+preview.name:(n?'Next: '+n.name+' · '+costLabel(n.price):'Every item unlocked!');
- return intro('Collect & customise','Brain Lab','Paint your brain, try on gear and make it yours.')+
- '<div class="lab"><aside class="stage lab-stage" aria-label="Avatar preview">'+worldArt(w)+'<div class="stage-inner">'+art(show)+platform(w)+'<h2>'+brainName()+'</h2><p>'+desc+'</p></div></aside><div>'+colourChooser()+
- (n&&n.slot!=='world'?offerBar():'')+'<div class="chips" aria-label="Wardrobe categories">'+Object.keys(items).map(k=>'<button class="chip" data-do="tab:'+k+'" aria-pressed="'+(tab===k)+'">'+namesSlot[k]+'</button>').join('')+'</div><div class="items">'+inventory.filter(i=>i.slot===tab).map(i=>{const locked=!owned(s,i),on=s.profile[i.slot]===i.id;return '<button class="item '+(locked?'locked':'')+'" data-do="equip:'+i.slot+':'+i.id+'" aria-pressed="'+on+'">'+art({...starter,brain:s.profile.brain,colour:s.profile.colour,[i.slot]:i.id})+'<span>'+i.name+'</span><small>'+(on?'Equipped':locked?rewardHint(i.slot,i):'Try it on')+'</small></button>'}).join('')+'</div>'+
- (note?'<div class="notice" role="status">'+note+'</div>':'')+'<details class="name-disclosure"><summary>Change my Brain Name</summary>'+renameForm()+'</details></div></div>';
+ return intro('Collect & customise','Brain Lab','Name your Best Brains Buddy, unlock colours and try on gear.')+
+ '<div class="lab"><aside class="stage lab-stage" aria-label="Avatar preview">'+worldArt(w)+'<div class="stage-inner">'+art(show)+platform(w)+'<h2>'+brainName()+'</h2><p>'+desc+'</p></div></aside><div><details class="name-disclosure buddy-name"'+(note==='Buddy name saved.'?' open':'')+'><summary>Name your Buddy <span>'+brainName()+'</span></summary>'+renameForm()+'</details>'+colourChooser()+offerBar('colour')+
+ offerBar('gear')+'<div class="chips" aria-label="Wardrobe categories">'+Object.keys(namesSlot).map(k=>'<button class="chip" data-do="tab:'+k+'" aria-pressed="'+(tab===k)+'">'+namesSlot[k]+'</button>').join('')+'</div><div class="items">'+inventory.filter(i=>i.slot===tab).map(i=>{const locked=!owned(s,i),on=s.profile[i.slot]===i.id;return '<button class="item '+(locked?'locked':'')+'" data-do="equip:'+i.slot+':'+i.id+'" aria-pressed="'+on+'">'+art({...starter,brain:s.profile.brain,colour:s.profile.colour,[i.slot]:i.id})+'<span>'+i.name+'</span><small>'+(on?'Equipped':locked?rewardHint(i.slot,i):'Try it on')+'</small></button>'}).join('')+'</div>'+
+ (note?'<div class="notice" role="status">'+note+'</div>':'')+'</div></div>';
 }
 function practice(){return '<section class="practice-intro">'+worldArt(currentWorld())+'<div><span class="eyebrow">Practice in '+currentWorld().name+'</span><h1>Play &amp; practise</h1><p>Five questions. Play with a timer to earn a Bolt and work towards your next level, or practise without a timer.</p>'+go('Change world','worlds','dark-outline')+'</div></section>'+'<div class="panel pace-panel"><fieldset><legend>How fast shall we go?</legend><div class="pace-options">'+[[0,'No timer','Take your time'],[10,'10 seconds','Try getting quicker'],[6,'6 seconds','Try Year 4 check speed']].map(([n,title,sub])=>'<label><input type="radio" name="pace" value="'+n+'" '+((focusPrefs()?0:pace)===n?'checked':'')+(focusPrefs()&&n?' disabled':'')+'><span><strong>'+title+'</strong><small>'+sub+'</small></span></label>').join('')+'</div><p>Start with a table you know. When you are getting most answers right, give the next speed a go.</p></fieldset><label class="practice-controls"><input class="switch" id="focusMode" type="checkbox" '+(focusPrefs()?'checked':'')+'> <strong>Quiet practice:</strong> turn off the timer and hide the game art</label><label class="practice-controls"><input class="switch" id="reduceMotion" type="checkbox" '+(s.reduceMotion?'checked':'')+'> <strong>Less animation</strong></label></div>'+'<div class="grid">'+pick('Pick a table','Build confidence one table at a time.','Choose below')+pick('Mixed practice','A bit of everything from the 2 to 12 times tables.',button('Start mixed round','practise:mixed'))+pick('My tricky facts','Revisit mistakes from practice and your latest mock.',button('Start tricky round','practise:tricky'))+'</div>'+section('Choose a table','')+'<div class="tables">'+tables.map(t=>button(t+'×','practise:'+t,'alt')).join('')+'</div>'}
 const pick=(title,sub,action)=>'<article class="panel feature"><h3>'+title+'</h3><p>'+sub+'</p>'+action+'</article>';
@@ -97,7 +106,7 @@ function progress(){
 const stat=(v,n)=>'<article class="panel"><div class="statval">'+v+'</div><strong>'+n+'</strong></article>';
 function parentPage(){
  const d=reportData(s),top=[...d.rows].sort((a,b)=>b.retry.length-a.retry.length).find(x=>x.retry.length),first=d.rows.find(x=>x.untested.length),hint=top?'Start with '+top.retry.slice(0,3).map(x=>x.a+' × '+x.b).join(', ')+'.':first?'Try the '+first.a+'× table to get more evidence.':'Keep recall fresh with a mixed round.';
- return '<section class="parent-hero"><div>'+intro('Best Brains · Parent view','Your child’s times tables progress','See what’s secure, what to practise and what we haven’t checked yet.')+'<div class="actions">'+button('Download PDF report','pdf','sun')+'<span class="download-status" role="status"></span></div><p class="parent-download-note">Includes a Brain Lab page for your child.</p></div>'+art({...starter,brain:'sunny',wear:'clip'})+'</section>'+
+ return '<section class="parent-hero"><div>'+intro('Best Brains · Parent view','Your child’s times tables progress','See what’s secure, what to practise and what we haven’t checked yet.')+'<div class="actions">'+button('Download PDF report','pdf','sun')+'<span class="download-status" role="status"></span></div><p class="parent-download-note">Includes a Brain Lab page for your child.</p></div>'+art({...starter,wear:'clip'})+'</section>'+
  '<div class="parent-next"><section class="callout"><div><strong>What to practise next</strong><p>'+hint+'</p><small>No timer in this round.</small></div>'+button('Start untimed practice','practise:focus','alt')+'</section><section class="panel parent-speed"><div><strong>Latest timed game</strong><p>'+(d.speed?d.speed.correct+' out of '+d.speed.total+' right · '+d.speed.seconds+' seconds per question.':'No timed game completed yet.')+'</p><small>Speed is shown separately from the fact map.</small></div></section></div>'+
  '<div class="grid">'+stat(d.mastered+' / 11','Tables mastered in this app')+stat(d.tested+' / 121','Facts checked in practice or a mock')+stat(d.latest==null?'Not taken':d.latest+'/25','Latest practice mock')+'</div>'+
  section('Times tables map','See the evidence for every fact, not just a total score.')+
@@ -120,7 +129,7 @@ async function downloadReport(item){
 function sheet(){
  const card=(i,solo)=>'<div class="item">'+art({...starter,[i.slot]:i.id},solo?(i.slot==='wear'?'wear':'shoes'):'')+'<span>'+i.name+'</span><small>'+(i.at?costLabel(rewardEntry(i.slot,i.id).price):'Starter')+'</small></div>';
  const cards=(k,min,max,solo=false)=>'<div class="items">'+inventory.filter(i=>i.slot===k&&i.at>=min&&i.at<=max).map(i=>card(i,solo)).join('')+'</div>';
- return '<div class="contact">'+intro('Best Brains · Asset contact sheet','Brain Lab collection','Toy-style characters and gear, with consistent accessory fit points.')+'<div class="screen-only">'+button('Print or save as PDF','print','alt')+'</div>'+section('Base characters','Four plain starters and eight earnable characters.')+cards('brain',0,100)+section('Wearables','Accessories and shoes. Unlocks are permanent.')+'<div class="items">'+inventory.filter(i=>['wear','shoes'].includes(i.slot)&&i.at).map(i=>card(i,true)).join('')+'</div>'+section('Avatar upgrades','Colourways and effects, with no gameplay bonuses.')+cards('look',1,100)+section('Before & after','One character, same fit points.')+'<div class="compare"><div class="stage">'+art(starter)+'<h3>Pip · starter</h3></div><div class="stage">'+art({...starter,wear:'phones',look:'glow',shoes:'gold'})+'<h3>Pip · fully styled</h3><p>Beat Phones · Orbit Glow · Gold Kicks</p></div></div></div>';
+ return '<div class="contact">'+intro('Best Brains · Asset contact sheet','Brain Lab collection','Toy-style characters and gear, with consistent accessory fit points.')+'<div class="screen-only">'+button('Print or save as PDF','print','alt')+'</div>'+section('Base character','One Buddy, with unlockable colours and gear.')+'<div class="items">'+card({slot:'brain',id:'pip',name:'Best Brains Buddy',at:0},false)+'</div>'+section('Wearables','Accessories and shoes. Unlocks are permanent.')+'<div class="items">'+inventory.filter(i=>['wear','shoes'].includes(i.slot)&&i.at).map(i=>card(i,true)).join('')+'</div>'+section('Avatar upgrades','Colourways and effects, with no gameplay bonuses.')+cards('look',1,100)+section('Before & after','One character, same fit points.')+'<div class="compare"><div class="stage">'+art(starter)+'<h3>Buddy · starter</h3></div><div class="stage">'+art({...starter,wear:'phones',look:'glow',shoes:'gold'})+'<h3>Buddy · fully styled</h3><p>Beat Phones · Orbit Glow · Gold Kicks</p></div></div></div>';
 }
 function keypad(feedback=false,last=false){
  return '<div class="keypad" aria-label="Number pad">'+['1','2','3','4','5','6','7','8','9','Delete','0','Enter'].map(k=>feedback&&k==='Enter'?button(last?'Finish round':'Next question','next','next-key'):'<button type="button" data-key="'+k+'" '+(k==='Delete'?'aria-label="Delete last digit" ':'')+(feedback?'disabled':'')+'>'+k+'</button>').join('')+'</div>';
@@ -214,8 +223,8 @@ document.addEventListener('click',e=>{
  let k=e.target.closest('[data-key]');if(k){enterKey(k.dataset.key);return}
  let item=e.target.closest('[data-do]');if(!item)return;e.preventDefault();let [op,a,b]=item.dataset.do.split(':');
  if(op==='go'){if(game&&!confirm('Leave this round? It won’t be saved.'))return;rout(a)}
- if(op==='tab'){tab=a;note='';preview=null;render();root.querySelector('[data-do="tab:'+a+'"]')?.focus()}
- if(op==='equip'){
+ if(op==='tab'&&Object.hasOwn(namesSlot,a)){tab=a;note='';preview=null;render();root.querySelector('[data-do="tab:'+a+'"]')?.focus()}
+ if(op==='equip'&&Object.hasOwn(namesSlot,a)){
   const i=getItem(a,b);if(!i)return;
   if(!owned(s,i)){preview=i;note=i.name+' · '+rewardHint(i.slot,i)+'.'}else{s.profile[i.slot]=i.id;preview=null;note=i.name+' equipped.';save()}render();root.querySelector('[data-do="'+item.dataset.do+'"]')?.focus({preventScroll:true});
  }
@@ -223,9 +232,9 @@ document.addEventListener('click',e=>{
  if(op==='untimed-picker'){pace=0;rout('practice')}
  if(op==='quick-play')startPractice(s.rounds?'speed-focus':'2',{seconds:a==='6'?6:10,main:true});
  if(op==='replay'&&result?.kind==='practice')startPractice(result.selection,{seconds:result.seconds});
- if(op==='paint'&&validToyColour(a)){s.profile.colour=a;preview=null;save();render();root.querySelector('[data-do="paint:'+a+'"]')?.focus({preventScroll:true});announce(toyColour(s.profile).name+' selected.')}
+ if(op==='paint'&&validToyColour(a)){const colour=rewardEntry('colour',a);if(colour&&!owned(s,colour)){preview=colour;note='';announce('Previewing '+colour.name+'. '+rewardHint('colour',colour)+'.')}else{s.profile.colour=a;preview=null;note='';save();announce(toyColour(s.profile).name+' equipped.')}render();root.querySelector('[data-do="paint:'+a+'"]')?.focus({preventScroll:true});}
  if(op==='reward-equip'&&result?.kind==='practice'){
-  const n=offer(s);if(!n||!buy(s,a,b))return;
+  const n=offer(s,rewardTrack(a));if(!n||!buy(s,a,b))return;
   if(a==='world')s.world=b;else s.profile[a]=b;
   result.claimed=n;save();render({focus:true});announce(n.name+' equipped. '+costLabel(s.bolts)+' remaining.');
  }
@@ -236,15 +245,15 @@ document.addEventListener('click',e=>{
  }
  if(op==='closepreview'){let id=worldPreview?.id;worldPreview=null;render();root.querySelector('[data-do="world:'+id+'"]')?.focus({preventScroll:true})}
  if(op==='buy'){
-  const name=offer(s)?.name;
+  const name=offer(s,rewardTrack(a))?.name;
   if(!buy(s,a,b))return;
-  if(a==='world'){s.world=b;worldNote=name+' equipped for practice.';rout('worlds')}else{s.profile[a]=b;tab=a;rout('lab');note=name+' bought and equipped.'}
+  if(a==='world'){s.world=b;worldNote=name+' equipped for practice.';rout('worlds')}else{s.profile[a]=b;if(Object.hasOwn(namesSlot,a))tab=a;rout('lab');note=name+' bought and equipped.'}
   save();render();announce(name+' bought. '+costLabel(s.bolts)+' remaining.');
  }
  if(op==='alias-shuffle'){
   const fields=root.querySelector('#brain-name-form').elements;
   brainNameParts.forEach((parts,i)=>{const field=fields.namedItem('part'+i);field.selectedIndex=(field.selectedIndex+1+Math.floor(Math.random()*(parts.length-1)))%parts.length});
-  announce('Name suggestion: '+fields.part0.value+' '+fields.part1.value+'. Select Save Brain Name to keep it.');
+  announce('Name suggestion: '+fields.part0.value+' '+fields.part1.value+'. Select Save Buddy name to keep it.');
  }
  if(op==='alias-reset'){delete s.brainAlias;save();render();root.querySelector('#brain-name-form select')?.focus({preventScroll:true});announce('Using '+brainName()+'.')}
  if(op==='pdf')downloadReport(item);
@@ -261,7 +270,7 @@ document.addEventListener('submit',e=>{
  if(e.target.id!=='brain-name-form')return;
  e.preventDefault();const data=new FormData(e.target),pair=[data.get('part0'),data.get('part1')];
  if(!savedBrainAlias(pair))return;
- s.brainAlias=pair;save();preview=null;render();root.querySelector('#brain-name-form button[type=submit]')?.focus({preventScroll:true});announce(brainName()+' saved.');
+ s.brainAlias=pair;save();preview=null;note='Buddy name saved.';render();root.querySelector('#brain-name-form button[type=submit]')?.focus({preventScroll:true});announce(brainName()+' saved.');
 });
 document.addEventListener('change',e=>{if(e.target.name==='pace')pace=Number(e.target.value);if(e.target.id==='noPad')noPad=e.target.checked;if(e.target.id==='reduceMotion'){s.reduceMotion=e.target.checked;save();document.body.classList.toggle('reduce-motion',!!s.reduceMotion||focusPrefs())}if(e.target.id==='focusMode'){s.focusMode=e.target.checked;save();render();root.querySelector('#focusMode')?.focus({preventScroll:true})}});
 document.addEventListener('keydown',e=>{if(worldPreview&&e.key==='Escape'){root.querySelector('[data-do=closepreview]')?.click();return}if(!game||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;if(e.key==='Enter'&&e.target.closest?.('button:not([data-key]),button[data-key=Enter]'))return;if(/^\d$/.test(e.key)||['Backspace','Delete','Enter'].includes(e.key)){e.preventDefault();enterKey(e.key)}});
