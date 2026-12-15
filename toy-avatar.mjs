@@ -1,7 +1,7 @@
 import {items} from './avatar.mjs';
 
 export const toyPalette = Object.freeze([
-  {id:'plain',name:'Unpainted',hex:'#e9e4da'},
+  {id:'plain',name:'Unpainted',hex:'#c3c2c5'},
   {id:'rose',name:'Rose',hex:'#fa8ba8'},
   {id:'tangerine',name:'Tangerine',hex:'#ffaf69'},
   {id:'sunshine',name:'Sunshine',hex:'#f8d45e'},
@@ -23,15 +23,14 @@ export const toyColour = p => paletteById.get(typeof p === 'string' ? p : p?.col
 
 export function toyLayers(p = {}, alone = '') {
   p ||= {};
-  const brain = 'pip';
   const wear = choices.wear.has(p.wear) ? p.wear : 'plain';
   const shoes = choices.shoes.has(p.shoes) && p.shoes !== 'plain' ? p.shoes : 'default';
   const look = choices.look.has(p.look) ? p.look : 'plain';
   return {
-    body:alone ? '' : asset(brain+'-brain'),
-    face:alone ? '' : asset('face'),
-    shoes:alone === 'wear' ? '' : asset('shoe-'+shoes),
-    wear:wear !== 'plain' && alone !== 'shoes' ? asset('wear-'+wear) : '',
+    body:alone ? '' : asset('cover-buddy'),
+    mask:alone ? '' : asset('cover-mask'),
+    shoes:alone === 'wear' ? '' : asset(shoes==='default'?'cover-sneakers':'cover-shoe-'+shoes),
+    wear:wear !== 'plain' && alone !== 'shoes' ? asset('cover-wear-'+wear) : '',
     colour:toyColour(p),
     look,
     ink:lookInk[look] || '',
@@ -42,13 +41,13 @@ export function toyLayers(p = {}, alone = '') {
 export function toyArt(p = {}, alone = '') {
   p ||= {};
   alone = alone === 'wear' || alone === 'shoes' ? alone : '';
-  const {body,face,shoes,wear,colour,effect,ink} = toyLayers(p,alone);
+  const {body,mask,shoes,wear,colour,effect,ink} = toyLayers(p,alone);
   const img = (src,type) => src ? '<img class="toy-layer toy-'+type+'" src="'+src+'" alt="" decoding="async" width="360" height="420" draggable="false">' : '';
-  return '<span class="toy-avatar'+(alone?' toy-alone toy-alone-'+alone:'')+'" aria-hidden="true"'+(body?' style="--toy-mask:url(\''+body+'\');--toy-paint:'+colour.hex+(ink?';--toy-finish:'+ink:'')+'"':'')+'>'+
+  return '<span class="toy-avatar'+(alone?' toy-alone toy-alone-'+alone:'')+'" aria-hidden="true"'+(body?' style="--toy-mask:url(\''+mask+'\');--toy-paint:'+colour.hex+(ink?';--toy-finish:'+ink:'')+'"':'')+'>'+
     img(body,'body')+
     (body && colour.id !== 'plain'?'<span class="toy-layer toy-tint"></span>':'')+
     (body && effect?'<span class="toy-layer toy-finish toy-finish-'+effect+'"></span>':'')+
-    img(face,'face')+img(shoes,'shoes')+img(wear,'wear')+'</span>';
+    img(shoes,'shoes')+img(wear,'wear')+'</span>';
 }
 
 // Flatten the same artwork for portable report images, without flattening the
@@ -72,17 +71,20 @@ export async function toyImageUrl(p) {
   if(typeof document === 'undefined' || typeof Image === 'undefined') return null;
   try {
     const {body,face,shoes,wear,colour,ink,effect} = toyLayers(p);
-    const layers = await Promise.all([body,face,shoes,wear].map(decode));
+    const layers = await Promise.all([body,mask,shoes,wear].map(decode));
     const canvas = document.createElement('canvas');
     const w = canvas.width = 360, h = canvas.height = 420;
     const ctx = canvas.getContext('2d');
     if(!ctx) return null;
+    ctx.drawImage(layers[1],0,0,w,h);
+    const paintMask = ctx.getImageData(0,0,w,h).data;
+    ctx.clearRect(0,0,w,h);
     ctx.drawImage(layers[0],0,0,w,h);
     if(colour.id !== 'plain'){
       const rgb = colour.hex.slice(1).match(/../g).map(c => Number.parseInt(c,16)/255);
       const pixels = ctx.getImageData(0,0,w,h), a = pixels.data;
       for(let i=0;i<a.length;i+=4){
-        const strength = .84 * a[i+3] / 255;
+        const strength = .84 * paintMask[i+3] / 255;
         for(let channel=0;channel<3;channel++) a[i+channel] *= 1-strength+strength*rgb[channel];
       }
       ctx.putImageData(pixels,0,0);
@@ -106,12 +108,12 @@ export async function toyImageUrl(p) {
           case 'speckle': pattern = Math.max(band(Math.hypot((x/.24)%1-.32,(y/.17)%1-.37),0,.13),band(Math.hypot((x/.17)%1-.25,(y/.23)%1-.71),0,.10)); break;
           default: pattern = 0;
         }
-        const strength = pattern * .32 * a[i+3] / 255;
+        const strength = pattern * .32 * paintMask[i+3] / 255;
         for(let channel=0;channel<3;channel++) a[i+channel] += (255-a[i+channel])*rgb[channel]*strength/255;
       }
       ctx.putImageData(pixels,0,0);
     }
-    for(const layer of layers.slice(1)) if(layer) ctx.drawImage(layer,0,0,w,h);
+    for(const layer of layers.slice(2)) if(layer) ctx.drawImage(layer,0,0,w,h);
     return canvas.toDataURL('image/png');
   } catch {
     return null;

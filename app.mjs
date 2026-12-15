@@ -1,6 +1,6 @@
 import {all,tables,shuffle,key,form,run,correct,blank,practiceDone,migrateProgress,practiceSeconds,speedRound} from './engine.mjs';
 import {items,inventory,art as legacyArt,brainNameParts,savedBrainAlias} from './avatar.mjs';
-import {toyArt as art,toyPalette,toyColour,validToyColour,toyImageUrl} from './toy-avatar.mjs?v=12';
+import {toyArt as art,toyPalette,toyColour,validToyColour,toyImageUrl} from './toy-avatar.mjs?v=13';
 import {platform,worldMeter,groupsHint,stageFinish} from './motion.mjs';
 import {worlds,getWorld,worldTexture} from './worlds.mjs';
 import {rewards,owned,offer,buy,migrateRewards,costLabel,rewardEntry,rewardTrack} from './rewards.mjs?v=12';
@@ -145,10 +145,13 @@ function gameView(){
  return '<div class="playbox">'+head+'<section class="panel play '+(isPractice?'practice-pad':'')+'"><div class="question" aria-label="'+q[0]+' times '+q[1]+'">'+fmt(q)+' =</div><div class="answer" id="answer" data-state="'+state+'" role="status" aria-label="Your answer">'+(g.m?.value??g.value??'')+'</div>'+((isPractice||!noPad)?keypad(!!r,i===n-1):'<p>Use the number keys, Backspace and Enter.</p>')+(isPractice?foot+button('End round','exit','text'):'')+'</section></div>';
 }
 const pocketBuddy=()=>'<div class="quest-pocket-buddy" aria-hidden="true">'+art(s.profile)+'</div>';
+function launchView(g){
+ return '<section class="round-launch panel" aria-label="Round starts in three seconds"><p class="round-launch-kicker"><span aria-hidden="true">ϟ</span> READY, BUDDY?</p><div class="round-launch-dial" aria-hidden="true"><strong class="round-launch-value" id="launch-count" data-step="'+g.launchStep+'">'+(g.launchStep||'GO!')+'</strong></div><p id="launch-caption">Get those times tables ready!</p>'+button('Cancel','exit','text')+'</section>';
+}
 function questView(){
  const w=currentWorld(),g=game,current=g.feedback?g.log.at(-1):null;
  const mood=current?(current.ok?'pulsing':'gentle'):g.i===0?'entry-gate':'';
- return '<div class="quest '+mood+'" style="--worldtone:'+w.tone+';--sparkcolor:'+w.spark+'">'+worldArt(w,'atmosphere')+'<div class="quest-heading"><span class="badge">'+w.name+'</span><h1>'+w.quest+'</h1>'+worldMeter(w,g.log.length,g.q.length,!!current)+pocketBuddy()+'</div><div class="quest-content">'+gameView()+ '</div><div class="quest-buddy" aria-hidden="true">'+art(s.profile)+platform(w)+'</div></div>';
+ return '<div class="quest '+mood+'" style="--worldtone:'+w.tone+';--sparkcolor:'+w.spark+'">'+worldArt(w,'atmosphere')+'<div class="quest-heading"><span class="badge">'+w.name+'</span><h1>'+w.quest+'</h1>'+worldMeter(w,g.log.length,g.q.length,!!current)+(g.goUntil>performance.now()?'<span class="round-go" aria-hidden="true">GO!</span>':'')+pocketBuddy()+'</div><div class="quest-content">'+(g.launchUntil?launchView(g):gameView())+ '</div><div class="quest-buddy" aria-hidden="true">'+art(s.profile)+platform(w)+'</div></div>';
 }
 function rewardFinish(r){
  if(!r.earned)return intro('Round complete',r.seconds?'Time for another go?':'Practice complete','You got '+r.ok+' out of '+r.n+' right. Timed games you take part in earn Bolts and levels.')+'<section class="panel playbox"><div class="actions">'+button('Play a timed game','quick-play','sun')+button(r.seconds?'Try again':'Practise again','replay','alt')+'</div></section>';
@@ -191,7 +194,7 @@ function practiceQ(k){
  let needs=k==='mockmiss'?s.lastMiss:k==='tricky'?[...s.lastMiss,...trouble()]:[];
  return shuffleUnique([...needs,...shuffle(all)],5);
 }
-function startPractice(k,{seconds,main=false}={}){leave();page='practice';const duration=(seconds??practiceSeconds(pace,focusPrefs(),k))*1000;game={mode:'practice',selection:k,quiet:!main&&focusPrefs()&&!duration,q:practiceQ(k),i:0,log:[],value:'',feedback:false,duration,deadline:duration?performance.now()+duration:Infinity};render({focus:true});clock=setInterval(tick,80)}
+function startPractice(k,{seconds,main=false}={}){leave();page='practice';const duration=(seconds??practiceSeconds(pace,focusPrefs(),k))*1000;game={mode:'practice',selection:k,quiet:!main&&focusPrefs()&&!duration,q:practiceQ(k),i:0,log:[],value:'',feedback:false,duration,deadline:Infinity,launchStep:3,launchUntil:duration?performance.now()+3000:0};render({focus:true});if(duration)announce('Round starts in 3');clock=setInterval(tick,40)}
 function startMock(mode){leave();page='mock';const q=mode==='warm'?[[2,3],[5,4],[3,8]]:form();game={mode,q,m:run(q,{start:performance.now()})};render({focus:true});clock=setInterval(tick,30)}
 function endMock(){
  let g=game;stop();game=null;
@@ -210,11 +213,26 @@ function nextPractice(){const g=game;if(!g?.feedback)return;if(g.i===g.q.length-
 function tick(){
  if(!game)return;
  let now=performance.now(),g=game;
+ if(g.launchUntil){
+  if(now>=g.launchUntil){
+   g.launchUntil=0;g.goUntil=now+650;g.deadline=now+g.duration;render({focus:true});announce('Go. '+fmt(g.q[0]));return;
+  }
+  const step=Math.max(0,Math.ceil((g.launchUntil-now)/1000));
+  if(step!==g.launchStep){
+   g.launchStep=step;
+   const dial=root.querySelector('#launch-count');
+   if(dial){const badge=dial.cloneNode();badge.textContent=step||'GO!';badge.dataset.step=step;dial.replaceWith(badge)}
+
+   if(step)announce(String(step));
+  }
+  return;
+ }
+ if(g.goUntil&&now>=g.goUntil){g.goUntil=0;root.querySelector('.round-go')?.remove()}
  if(g.m){let event=g.m.tick(now);if(event==='locked')afterMock();else if(event==='next'){render({focus:true});announce(fmt(g.q[g.m.index]))}else{const c=root.querySelector('#mtc-time');if(c)c.textContent=Math.max(0,Math.ceil((g.m.deadline-now)/1000));}}
  else if(g.duration&&!g.feedback){let t=Math.max(0,Math.ceil((g.deadline-now)/1000)),c=document.querySelector('#countdown');if(c&&c.textContent!==String(t))c.textContent=t;if(now>=g.deadline)practiceLock(true)}
 }
 function enterKey(k){
- if(!game)return;const now=performance.now(),g=game;
+ if(!game||game.launchUntil)return;const now=performance.now(),g=game;
  if(g.m){if(g.m.stage!=='question')return;if(now>=g.m.deadline){tick();return}if(k==='Enter'){if(g.m.lock(now))afterMock();return}g.m.input(k,now)}
  else{if(g.feedback){if(k==='Enter')nextPractice();return}if(now>=g.deadline){tick();return}if(k==='Enter'){practiceLock();return}if(k==='Delete'||k==='Backspace')g.value=g.value.slice(0,-1);else if(/^\d$/.test(k)&&g.value.length<3)g.value+=k}
  const a=document.querySelector('#answer');if(a)a.textContent=g.m?.value??g.value;
@@ -262,7 +280,7 @@ document.addEventListener('click',e=>{
  if(op==='test'&&result?.kind==='check-ready')startMock('test');
  if(op==='mock-result'&&result?.kind==='mock-thanks'){result.kind='mock';render({focus:true})}
  if(op==='next')nextPractice();
- if(op==='exit'&&confirm('End this round? It won’t be saved.'))rout('practice');
+ if(op==='exit'&&(game?.launchUntil||confirm('End this round? It won’t be saved.')))rout('practice');
  if(op==='reset'&&confirm('Reset this browser’s demo avatar and progress?')){s=blank();migrateRewards(s);save();rout('home')}
  if(op==='print')print();
 });
