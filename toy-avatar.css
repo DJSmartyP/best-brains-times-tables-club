@@ -30,4 +30,3 @@
   .hero-art .toy-avatar{animation:toy-arrive .46s cubic-bezier(.15,.62,.3,1) both}
   @keyframes toy-arrive{from{opacity:0;transform:translateY(10px) scale(.95)}to{opacity:1;transform:none}}
 }
-.toy-avatar .toy-folds{-webkit-mask:var(--toy-mask) center/100% 100% no-repeat;mask:var(--toy-mask) center/100% 100% no-repeat}

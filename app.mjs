@@ -1,6 +1,6 @@
 import {all,tables,shuffle,key,form,run,correct,blank,practiceDone,migrateProgress,practiceSeconds,speedRound} from './engine.mjs';
 import {items,inventory,art as legacyArt,brainNameParts,savedBrainAlias} from './avatar.mjs';
-import {toyArt as art,toyPalette,toyColour,validToyColour,toyImageUrl} from './toy-avatar.mjs?v=10';
+import {toyArt as art,toyPalette,toyColour,validToyColour,toyImageUrl} from './toy-avatar.mjs?v=11';
 import {platform,worldMeter,groupsHint,stageFinish} from './motion.mjs';
 import {worlds,getWorld,worldTexture} from './worlds.mjs';
 import {rewards,owned,offer,buy,migrateRewards,costLabel,rewardEntry} from './rewards.mjs';
