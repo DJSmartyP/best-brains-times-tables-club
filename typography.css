@@ -1,0 +1,21 @@
+/* Nunito: locally served to avoid a third-party font request. See assets/fonts/Nunito-OFL.txt. */
+@font-face {
+  font-family: Nunito;
+  src: url("assets/fonts/nunito-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+}
+
+body:not(.mtc-ui) {
+  font-family: Nunito, "Trebuchet MS", system-ui, sans-serif;
+}
+body:not(.mtc-ui) :is(h1, h2, h3) {
+  letter-spacing: -.015em;
+}
+body:not(.mtc-ui) :is(.question, .answer, .keypad button) {
+  font-variant-numeric: lining-nums tabular-nums;
+}
+body:not(.mtc-ui) .question {
+  letter-spacing: -.01em;
+}
