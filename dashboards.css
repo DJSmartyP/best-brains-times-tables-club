@@ -82,3 +82,23 @@ body:is([data-area=family],[data-area=parents],[data-area=centre]){background:#e
  body:not(.reduce-motion) .mc-card:nth-child(even):not(:disabled):after{animation-duration:2.6s;animation-delay:.4s}
  body:not(.reduce-motion) .mc-yellow{animation:warm-glow 3.2s ease-in-out infinite}
 }
+/* Names and actions size to their labels. Number pickers retain their square keys. */
+.db-roster>div{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.db-children{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.db-children .db-btn{flex:0 0 auto;width:auto;min-height:44px;max-width:100%;padding:10px 18px;overflow-wrap:anywhere;line-height:1.2}
+.db-children [data-do="stage:add"]{white-space:nowrap}
+.db-head p,.db-head>div{min-width:0;overflow-wrap:anywhere}
+.login-back{margin-top:2.4dvh}
+.parent-options,.login-codes{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:6px;width:100%;background:#e8f3fd;padding:5px;border-radius:20px;text-align:center}
+.parent-options strong{background:#103b64;color:white;border-radius:18px;padding:10px 4px;font-size:15px}
+.parent-options .db-btn{padding:10px 4px}
+.login-codes span{padding:12px 0}
+.login-codes b{display:block;font-size:22px;letter-spacing:.05em}
+.db-auth .db-panel{overflow-wrap:anywhere}
+@media(max-width:540px){
+ .db-children{width:100%;gap:9px}
+ .db-children .db-btn{padding:10px 15px}
+ .db-auth{padding:12px}
+ .db-auth .db-panel{gap:11px}
+ .parent-options :is(strong,.db-btn){font-size:14px}
+}

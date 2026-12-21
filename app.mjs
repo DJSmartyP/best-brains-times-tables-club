@@ -1,4 +1,4 @@
-import {directoryKey,legacyKey,centres,clean,progressKey,readDirectory,newCode,pupilsFor,accountForm,roster} from './accounts.mjs';
+import {directoryKey,legacyKey,centres,clean,progressKey,readDirectory,newCode,pupilsFor,accountForm,roster} from './accounts.mjs?v=10';
 import {today,streak,review,titles,makeRound,choices,tableMap,recordRound} from './maths.mjs';
 import {dashboard} from './dashboards.mjs?v=9';
 import {roles,homePage,initialFamily,centreCanRead,guideFor} from './demo.mjs?v=9';
@@ -283,10 +283,16 @@ function handleAccount(data){
  if(!found)return 'Check your six-digit code and use the same browser you registered in.';
  if(stage==='child')openProfile('child',found);
  else{owner=found.id;openProfile('parent',db.pupils.find(x=>x.owner===owner))}
- }else if(stage==='create'){
- const name=clean(data.name);if(name.length<2)return 'Choose a nickname with at least two letters.';
- const id=newCode(db);commitDirectory({...db,parents:[...db.parents,{id,name}]});
- owner=id;openProfile('parent',null);
+ }else if(stage==='register'||stage==='existing'){
+ const name=clean(data.name),existing=stage==='existing';
+ const parent=existing?db.parents.find(x=>x.id===data.code):{id:newCode(db),name:clean(data.parent)};
+ if(!parent)return 'Check your parent code and use the browser where you registered.';
+ if(parent.name.length<2||name.length<2)return 'Use at least two letters for each nickname.';
+ if(db.pupils.some(x=>x.owner===parent.id&&x.name.toLowerCase()===name.toLowerCase()))return 'Choose a different nickname for each child.';
+ const next={parents:existing?db.parents:[...db.parents,parent],pupils:[...db.pupils]};
+ const pupil={id:newCode(next),owner:parent.id,name,centre:centres.includes(data.centre)?data.centre:''};
+ next.pupils.push(pupil);commitDirectory(next);owner=parent.id;
+ selectPupil(pupil);stage='registered';render({focus:true});
  }else if(stage==='centre'&&centres.includes(data.centre)){
  centre=data.centre;openProfile('centre',db.pupils.find(x=>x.centre===centre));
  }else if(stage==='add'&&parentAccount()){
@@ -311,11 +317,20 @@ document.addEventListener('submit',e=>{
  catch{const error=document.getElementById('trial-error');if(error)error.textContent='Could not save this trial. Check browser storage and try again.'}
 });
 const strip=()=>'<div class="demo-strip"><span>Trial · '+(role==='child'?clean(current?.name):role)+' view</span>'+(!game?button('Show me around','tour'):'')+(role==='parent'&&page!=='family'&&!game?go('Family dashboard','family'):'')+button('Switch role','switch-role')+'</div>';
+function registered(){
+ return `<section class="db-auth"><div class="db-panel"><small>BEST BRAINS · LOCAL TRIAL</small><h1>Child registered</h1>
+ <p>${clean(current.name)} · ${current.centre?'Registered at '+current.centre+'. Tutors can now see this child’s progress.':'Home practice only.'}</p>
+ <p>Keep these codes for your next visit in this browser.</p>
+ <div class="login-codes"><span>Adult code <b>${owner}</b></span><span>Child code <b>${current.id}</b></span></div>
+ <button class="db-btn gold" data-do="open-family">Open family dashboard</button>
+ <button class="db-btn pale" data-do="switch-role">Back to log in</button></div></section>`;
+}
 function login(){
  const choices=[['child','Child'],['parent','Adult'],['centre','Centre']];
  return `<section class="launch" aria-labelledby="club-title">
-  <div class="mc-welcome"><img src="${logoUrl}" alt="Best Brains"><h1 id="club-title">Times Tables <span>Club</span></h1><p>Practise your 2 to 12 times tables</p><div class="mc-friends" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div>  <div class="mc-login"><h2>Choose your logon</h2>
-  <div class="logons">${choices.map(([id,label])=>`<button type="button" data-do="role:${id}">${label} logon</button>`).join('')}</div>
+  <div class="mc-welcome"><img src="${logoUrl}" alt="Best Brains"><h1 id="club-title">Times Tables <span>Club</span></h1><p>Practise your 2 to 12 times tables</p><div class="mc-friends" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div>  <div class="mc-login"><h2>${stage==='logins'?'Who’s logging in?':'Welcome'}</h2>
+  <div class="logons">${stage==='logins'?choices.map(([id,label])=>`<button type="button" data-do="role:${id}">${label} login</button>`).join(''):'<button type="button" data-do="stage:logins">Log in</button><button type="button" data-do="stage:register">Register</button>'}</div>
+  ${stage==='logins'?'<button class="db-btn pale login-back" data-do="stage:back">Back</button>':''}
   <div class="launch-sign">Local trial · Use fictional details only</div></div>
  </section>`;
 }
@@ -405,7 +420,7 @@ function pickRole(r){
 function render({focus=false}={}){
  page=homePage(role,page);
  const active=(role==='child'||role==='parent')&&!!game,isMock=active&&game.mode!=='practice',mockPage=isMock||page==='mock',scene=!isMock&&((active&&!game.quiet)||(!result&&!active&&['home','practice','lab','worlds'].includes(page)));document.body.classList.toggle('mock',mockPage);document.body.classList.toggle('mtc-ui',mockPage);document.body.classList.toggle('reduce-motion',!!s.reduceMotion||focusPrefs());document.body.classList.toggle('scene-page',scene);document.body.dataset.area=isMock?'mock':page;
- let body=stage?accountForm(stage,db,parentAccount()):active?((isMock||game.quiet)?gameView():questView()):result?resultView():({home,lab,practice,mock,progress:notebook,assets:sheet,worlds:worldPicker,parents:familyPage,login,family:familyPage,centre:familyPage})[page]();
+ let body=stage==='logins'?login():stage==='registered'?registered():stage?accountForm(stage,db,parentAccount()):active?((isMock||game.quiet)?gameView():questView()):result?resultView():({home,lab,practice,mock,progress:notebook,assets:sheet,worlds:worldPicker,parents:familyPage,login,family:familyPage,centre:familyPage})[page]();
  root.innerHTML=(scene?worldArt(currentWorld(),'page-scenery'):'')+(role==='guest'||stage?'':strip())+(role==='child'&&!mockPage?header():'')+
  '<main id="main" tabindex="-1">'+body+'</main>'+(role==='guest'?'':'<footer><span>Best Brains · Demo data only</span></footer>');
  if(focus){let heading=root.querySelector('h1')||root.querySelector('main');if(heading){heading.setAttribute('tabindex','-1');heading.focus({preventScroll:true});window.scrollTo(0,0)}}
@@ -490,14 +505,15 @@ document.addEventListener('click',e=>{
  let k=e.target.closest('[data-key]');if(k){enterKey(k.dataset.key);return}
  let item=e.target.closest('[data-do]');if(!item)return;e.preventDefault();let [op,a,b]=item.dataset.do.split(':');
  if(op==='role'&&role==='guest'){stage=a;render({focus:true});return}
- if(op==='stage'){stage=a==='back'?(stage==='create'?'parent':''):a;render({focus:true});return}
+ if(op==='open-family'&&stage==='registered'){openProfile('parent',current);return}
+ if(op==='stage'){stage=a==='back'?(roles.includes(stage)?'logins':''):a;render({focus:true});return}
  if(op==='guest-play'){openProfile('child',{id:'guest',name:'Guest',centre:''});return}
  if(op==='legacy'){owner='legacy';openProfile(a,db.pupils.find(x=>x.id==='legacy'));return}
  if(op==='pupil'){
  const pupil=pupilsFor(db,role,owner,centre).find(x=>x.id===a);
  if(pupil)openProfile(role,pupil);return;
  }
- if(op==='switch-role'){if(game&&!confirm('Leave this round? It won’t be saved.'))return;owner='';centre='';period=7;openProfile('guest',null);return}
+ if(op==='switch-role'){const returnToLogin=stage==='registered';if(game&&!confirm('Leave this round? It won’t be saved.'))return;owner='';centre='';period=7;openProfile('guest',null);if(returnToLogin){stage='logins';render({focus:true})}return}
  if(op==='tour'){openTour();return}
  if(op==='tour-back'){openTour(step-1);return}
  if(op==='tour-next'){if(step===tourFlow.length-1)dismissTour();else openTour(step+1);return}

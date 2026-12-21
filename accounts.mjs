@@ -30,14 +30,19 @@ export function accountForm(stage,db,parent){
  const info='Registering at a centre automatically shares past and future maths results, timings and mock scores with its tutors. They can assign practice. Unlinking ends access.';
  const old=db.parents.some(x=>x.id==='legacy');
  let title,fields,submit,extra='';
- if(adult||child){
- title=who+' logon';submit='Continue';fields=code;
- extra=adult?action('Create parent account','stage:create'):'<p>Ask your grown-up for the code on their family dashboard.</p>'+action('Play as guest','guest-play');
+ if(stage==='register'||stage==='existing'){
+  const existing=stage==='existing';
+  title='Register a child';
+  fields='<div class="parent-options">'+(existing?action('New parent','stage:register')+'<strong>Existing parent</strong>':'<strong>New parent</strong>'+action('Existing parent','stage:existing'))+'</div>'+
+   (existing?'<label>Parent code<input name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="6 digits" required></label>':input('Parent nickname','parent','e.g. Blue Fox'))+
+   input('Child nickname','name','e.g. Sunny')+options(true)+'<p>'+info+'</p>';
+  submit=existing?'Register child':'Create parent account and register child';
+ }else if(adult||child){
+ title=who+' login';submit='Continue';fields=code;
+ extra=adult?action('Register a child','stage:register'):'<p>Ask your grown-up for the code on their family dashboard.</p>'+action('Play as guest','guest-play');
  if(old)extra+=action('Open original sample profile','legacy:'+stage);
- }else if(stage==='create'){
- title='Create a parent account';fields=input('Parent nickname','name','e.g. Blue Fox')+'<p>You’ll receive a six-digit trial code to use when you return.</p>';submit='Create account';
  }else if(stage==='centre'){
- title='Centre logon';fields=options(false);submit='Open centre dashboard';
+ title='Centre login';fields=options(false);submit='Open centre dashboard';
  }else{
  title=stage==='link'?'Register with a centre':'Add a child';
  fields=(stage==='link'?'':input('Child nickname','name','e.g. Sunny'))+options(stage!=='link')+'<p>'+info+'</p>';submit=stage==='link'?'Register at centre':'Register child';
@@ -50,5 +55,5 @@ export function roster(db,role,owner,centre,current){
  const account=db.parents.find(x=>x.id===owner);
  return `<section class="db-roster"><div><b>${parent?clean(account?.name)+' · Parent code '+owner:centre+' · '+list.length+' registered pupil'+(list.length===1?'':'s')}</b>
  ${parent&&current?'<p>'+clean(current.name)+' · Child code <b>'+current.id+'</b></p>':''}</div>
- <div class="db-pick">${list.map(x=>action(clean(x.name),'pupil:'+x.id,current?.id===x.id?'gold':'pale')).join('')}${parent?action('+ Add child','stage:add'):''}</div></section>`;
+ <div class="db-children">${list.map(x=>action(clean(x.name),'pupil:'+x.id,current?.id===x.id?'gold':'pale')).join('')}${parent?action('+ Add child','stage:add'):''}</div></section>`;
 }
