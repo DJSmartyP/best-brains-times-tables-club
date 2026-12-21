@@ -1,11 +1,13 @@
-import {all,tables,shuffle,key,form,run,correct,blank,practiceDone,migrateProgress,practiceSeconds,speedRound} from './engine.mjs';
+import {renderAnalytics} from './analytics.mjs?v=1';
+import {roles,homePage,initialFamily,changeFamily,centreCanRead,guideFor} from './demo.mjs';
+import {all,tables,shuffle,key,form,run,correct,blank,practiceDone,migrateProgress,practiceSeconds,speedRound} from './engine.mjs?v=2';
 import {items,inventory,art as legacyArt,brainNameParts,savedBrainAlias} from './avatar.mjs';
 import {toyArt as art,toyPalette,toyColour,validToyColour,toyImageUrl} from './toy-avatar.mjs?v=13';
 import {platform,worldMeter,groupsHint,stageFinish} from './motion.mjs';
 import {worlds,getWorld,worldTexture} from './worlds.mjs';
 import {rewards,owned,offer,buy,migrateRewards,costLabel,rewardEntry,rewardTrack} from './rewards.mjs?v=12';
 import {recordEvidence,reportData,createParentPdf,logoJpeg,reportJpeg,childProgress,reportWorldScene,matrixTables,evidenceStyles,factStatus} from './parents.mjs';
-const root=document.querySelector('#root'),say=document.querySelector('#announce'), storage='bb-times-tables-v1';
+const root=document.querySelector('#root'),say=document.querySelector('#announce'), storage='bb-club-role-demo-progress-v1';
 let s=blank();try{let x=JSON.parse(localStorage.getItem(storage));if(x?.profile&&x?.facts)s=x}catch{}
 migrateRewards(s);migrateProgress(s);
 const save=()=>{try{localStorage.setItem(storage,JSON.stringify(s))}catch{}};
@@ -15,7 +17,7 @@ let page='home',tab='wear',note='',preview=null,pace=0,noPad=false,game=null,clo
 const currentWorld=()=>getWorld(s.world);
 const focusPrefs=()=>!!s.focusMode;
 const worldArt=(w,cls='')=>'<div class="world-art '+cls+'" data-world="'+w.id+'" aria-hidden="true"></div>';
-const names={home:'Clubhouse',practice:'Practise',mock:'MTC Mock',lab:'Brain Lab',progress:'Progress',assets:'Contact sheet',worlds:'Worlds',parents:'Parents'};
+const names={home:'Home',practice:'Games',mock:'MTC Mock',lab:'Brain Lab',progress:'Progress',assets:'Contact sheet',worlds:'Worlds',parents:'Parents'};
 const namesSlot={wear:'Accessories',shoes:'Shoes',look:'Finishes'};
 const starter={brain:'pip',colour:'plain',wear:'plain',look:'plain',shoes:'plain'};
 
@@ -32,7 +34,7 @@ const nextUnlock=()=>offer(s);
 const section=(title,sub)=>'<div class="section-head"><div><h2>'+title+'</h2>'+(sub?'<p>'+sub+'</p>':'')+'</div></div>';
 function header(){
  const nav=k=>'<button type="button" data-do="go:'+k+'" '+(page===k?'aria-current="page"':'')+'>'+names[k]+'</button>';
- return '<header><div class="bar"><a href="#home" class="brand" data-do="go:home"><img class="brand-logo" src="'+logoUrl+'" alt="Best Brains"><span class="brand-product">Times Tables<br>Club</span></a><nav aria-label="Main navigation">'+['home','practice','lab','worlds'].map(nav).join('')+'<details class="nav-more"><summary>More</summary><div class="nav-dropdown">'+['progress','parents','mock'].map(nav).join('')+'</div></details></nav><span class="bolts"><span class="bolt" aria-hidden="true">ϟ</span> '+s.bolts+' '+(s.bolts===1?'Bolt':'Bolts')+'</span></div></header>';
+ return '<header><div class="bar"><a href="#home" class="brand" data-do="go:home"><img class="brand-logo" src="'+logoUrl+'" alt="Best Brains"><span class="brand-product">Times Tables<br>Club</span></a><nav aria-label="Main navigation">'+['practice','lab'].map(nav).join('')+'</nav><span class="bolts"><span class="bolt" aria-hidden="true">ϟ</span> '+s.bolts+' '+(s.bolts===1?'Bolt':'Bolts')+'</span></div></header>';
 }
 function offerBar(track='gear'){
  const n=offer(s,track);
@@ -54,8 +56,8 @@ function home(){
   ['rose','✦','WARDROBE','Brain Lab','Paint your brain and try on gear.','Dress my brain','go:lab'],
   ['blue','◎','EXPLORE','Worlds','Take your next game somewhere new.','Explore worlds','go:worlds']
  ];
- return '<div class="club-entry"><section class="club-hero" aria-labelledby="club-title"><div class="club-copy"><span class="club-kicker">BEST BRAINS <span></span> YEARS 3 &amp; 4</span><h1 id="club-title">Times Tables<br><em>Club</em></h1><p>Five questions. One quick game.</p>'+button('Play 5 timed questions','quick-play','club-play')+'<small>10 seconds per question · Earn Bolts as you play</small></div><div class="club-profile">'+art(s.profile)+'<div><strong>'+brainName()+'</strong><span>Level '+level.level+' · '+w.name+'</span></div>'+go('Progress','progress','club-progress')+'</div></section>'+
- '<section class="club-door-section" aria-labelledby="club-doors"><div class="club-section-head"><div><span class="club-kicker">MAKE IT YOUR CLUB</span><h2 id="club-doors">Where to next?</h2></div></div><div class="club-doors">'+tiles.map(([colour,icon,tag,title,copy,label,action])=>'<button class="club-door door-'+colour+'" data-do="'+action+'" type="button" aria-label="'+label+'"><span class="door-ticket">'+tag+'</span><span class="door-icon" aria-hidden="true">'+icon+'</span><strong>'+title+'</strong><small>'+copy+'</small></button>').join('')+'</div></section><div class="club-adults">'+go('For parents','parents','text')+go('Year 4 check practice','mock','text')+'</div></div>';
+ return '<div class="club-entry"><section class="club-hero" aria-labelledby="club-title"><div class="club-copy"><span class="club-kicker">BEST BRAINS <span></span> YEARS 3 &amp; 4</span><h1 id="club-title">Times Tables<br><em>Club</em></h1><p>Five questions. One quick game.</p>'+button('Play 5 timed questions','quick-play','club-play')+'<small>10 seconds per question · Earn Bolts as you play</small></div><div class="club-profile">'+art(s.profile)+'<div><strong>'+brainName()+'</strong><span>Level '+level.level+' · '+w.name+'</span></div>'+'</div></section>'+
+ '<section class="club-door-section" aria-labelledby="club-doors"><div class="club-section-head"><div><span class="club-kicker">MAKE IT YOUR CLUB</span><h2 id="club-doors">Where to next?</h2></div></div><div class="club-doors">'+tiles.map(([colour,icon,tag,title,copy,label,action])=>'<button class="club-door door-'+colour+'" data-do="'+action+'" type="button" aria-label="'+label+'"><span class="door-ticket">'+tag+'</span><span class="door-icon" aria-hidden="true">'+icon+'</span><strong>'+title+'</strong><small>'+copy+'</small></button>').join('')+'</div></section></div>';
 }
 function worldPicker(){
  return intro('Explore · Collect · Equip','Choose your world','Earn one Bolt per completed timed game round you take part in. Worlds unlock along the gear trail. Colour unlocks are separate.')+offerBar()+
@@ -92,7 +94,7 @@ function lab(){
 function practice(){return '<section class="practice-intro">'+worldArt(currentWorld())+'<div><span class="eyebrow">Practice in '+currentWorld().name+'</span><h1>Play &amp; practise</h1><p>Five questions. Play with a timer to earn a Bolt and work towards your next level, or practise without a timer.</p>'+go('Change world','worlds','dark-outline')+'</div></section>'+'<div class="panel pace-panel"><fieldset><legend>How fast shall we go?</legend><div class="pace-options">'+[[0,'No timer','Take your time'],[10,'10 seconds','Try getting quicker'],[6,'6 seconds','Try Year 4 check speed']].map(([n,title,sub])=>'<label><input type="radio" name="pace" value="'+n+'" '+((focusPrefs()?0:pace)===n?'checked':'')+(focusPrefs()&&n?' disabled':'')+'><span><strong>'+title+'</strong><small>'+sub+'</small></span></label>').join('')+'</div><p>Start with a table you know. When you are getting most answers right, give the next speed a go.</p></fieldset><label class="practice-controls"><input class="switch" id="focusMode" type="checkbox" '+(focusPrefs()?'checked':'')+'> <strong>Quiet practice:</strong> turn off the timer and hide the game art</label><label class="practice-controls"><input class="switch" id="reduceMotion" type="checkbox" '+(s.reduceMotion?'checked':'')+'> <strong>Less animation</strong></label></div>'+'<div class="grid">'+pick('Pick a table','Build confidence one table at a time.','Choose below')+pick('Mixed practice','A bit of everything from the 2 to 12 times tables.',button('Start mixed round','practise:mixed'))+pick('My tricky facts','Revisit mistakes from practice and your latest mock.',button('Start tricky round','practise:tricky'))+'</div>'+section('Choose a table','')+'<div class="tables">'+tables.map(t=>button(t+'×','practise:'+t,'alt')).join('')+'</div>'}
 const pick=(title,sub,action)=>'<article class="panel feature"><h3>'+title+'</h3><p>'+sub+'</p>'+action+'</article>';
 function mockLanding(){return intro('Year 4 · England','MTC Mock','A practice mock, not the official check.')+'<section class="panel playbox"><h3>Get used to the real pace</h3><div class="check-info"><p><b>3 warm-ups</b>, then <b>25 scored questions</b>. Warm-ups don’t count.</p><p><b>6 seconds</b> to answer each question. Enter submits early, otherwise your answer is taken when time runs out. There’s a <b>3-second gap</b> between questions.</p><p>Your score and missed facts appear at the end. There is no pass mark.</p><label><input class="switch" id="noPad" type="checkbox" '+(noPad?'checked':'')+'> Hide the on-screen keypad (keyboard only)</label></div>'+button('Start now','warm','mtc-start')+'</section>'}
-function mock(){return '<div class="mtc-shell">'+go('Back to Clubhouse','home','text')+mockLanding()+'</div>'}
+function mock(){return '<div class="mtc-shell">' +go('Back to My children','family','text')+mockLanding()+'</div>'}
 const mockStep=(title,copy,label,op)=>'<section class="mtc-shell"><p class="mtc-brand">Best Brains practice mock</p><h1>'+title+'</h1><p>'+copy+'</p>'+button(label,op,'mtc-start')+'</section>';
 function mockQuestion(g){
  const i=g.m.index,practice=g.mode==='warm',q=g.q[i];
@@ -104,10 +106,10 @@ function progress(){
  '<div class="pupil-level"><div>'+art(s.profile)+'</div><section><span class="eyebrow">'+brainName()+' · Brain Lab journey</span><h2>Level '+level.level+'</h2><p>'+level.toNext+' more '+(level.toNext===1?'timed game':'timed games')+' to your next level. Untimed practice doesn’t change your level.</p><div class="pupil-level-steps" aria-label="'+level.step+' of 5 timed games towards your next level">'+Array.from({length:5},(_,i)=>'<i class="'+(i<level.step?'done':'')+'"></i>').join('')+'</div>'+button('Try my next challenge','practise:focus')+'</section></div>'+'<div class="grid">'+stat(s.rounds,'Rounds played')+stat(s.seen,'Questions seen')+stat(recent?recent.score+'/25':'–','Latest mock')+(s.latestSpeed?stat(s.latestSpeed.correct+'/'+s.latestSpeed.total,'Latest speed round: '+s.latestSpeed.seconds+' seconds per question'):'')+'</div>'+section('Facts to revisit','These are suggestions, not grades.')+'<div class="panel">'+(focus.length?'<div class="list">'+focus.map(factTag).join('')+'</div>':'<p>Play a round to start finding your focus facts.</p>')+go('Choose practice','practice','alt')+'</div>'+section('Mock history','Most recent first.')+'<div class="panel">'+(s.mocks.length?s.mocks.slice(0,8).map((m,i)=>'<p>Attempt '+(s.mocks.length-i)+' · <strong>'+m.score+'/25</strong></p>').join(''):'<p>No completed mocks yet.</p>')+'</div><div class="callout"><strong>Demo data stays on this browser.</strong>'+button('Reset demo data','reset','text')+'</div>';
 }
 const stat=(v,n)=>'<article class="panel"><div class="statval">'+v+'</div><strong>'+n+'</strong></article>';
-function parentPage(){
+function parentPage({centre=false}={}){
  const d=reportData(s),top=[...d.rows].sort((a,b)=>b.retry.length-a.retry.length).find(x=>x.retry.length),first=d.rows.find(x=>x.untested.length),hint=top?'Start with '+top.retry.slice(0,3).map(x=>x.a+' × '+x.b).join(', ')+'.':first?'Try the '+first.a+'× table to get more evidence.':'Keep recall fresh with a mixed round.';
- return '<section class="parent-hero"><div>'+intro('Best Brains · Parent view','Your child’s times tables progress','See what’s secure, what to practise and what we haven’t checked yet.')+'<div class="actions">'+button('Download PDF report','pdf','sun')+'<span class="download-status" role="status"></span></div><p class="parent-download-note">Includes a Brain Lab page for your child.</p></div>'+art({...starter,wear:'clip'})+'</section>'+
- '<div class="parent-next"><section class="callout"><div><strong>What to practise next</strong><p>'+hint+'</p><small>No timer in this round.</small></div>'+button('Start untimed practice','practise:focus','alt')+'</section><section class="panel parent-speed"><div><strong>Latest timed game</strong><p>'+(d.speed?d.speed.correct+' out of '+d.speed.total+' right · '+d.speed.seconds+' seconds per question.':'No timed game completed yet.')+'</p><small>Speed is shown separately from the fact map.</small></div></section></div>'+
+ return '<section class="parent-hero"><div>'+intro(centre?'Best Brains · Centre view':'Best Brains · Parent view',centre?'Sample learner’s times tables progress':'Your child’s times tables progress','See what’s secure, what to practise and what we haven’t checked yet.')+'<div class="actions">'+(centre?'':button('Download PDF report','pdf','sun'))+'<span class="download-status" role="status"></span></div>'+(centre?'':'<p class="parent-download-note">Includes a Brain Lab page for your child.</p>')+'</div>'+art({...starter,wear:'clip'})+'</section>'+
+ '<div class="parent-next"><section class="callout"><div><strong>What to practise next</strong><p>'+hint+'</p><small>No timer in this round.</small></div>'+'</section><section class="panel parent-speed"><div><strong>Latest timed game</strong><p>'+(d.speed?d.speed.correct+' out of '+d.speed.total+' right · '+d.speed.seconds+' seconds per question.':'No timed game completed yet.')+'</p><small>Speed is shown separately from the fact map.</small></div></section></div>'+
  '<div class="grid">'+stat(d.mastered+' / 11','Tables mastered in this app')+stat(d.tested+' / 121','Facts checked in practice or a mock')+stat(d.latest==null?'Not taken':d.latest+'/25','Latest practice mock')+'</div>'+
  section('Times tables map','See the evidence for every fact, not just a total score.')+
  '<div class="heatmap-panel"><ul class="heatmap-key">'+Object.entries(evidenceStyles).map(([k,v])=>'<li><b class="evidence-'+k+'">'+v.symbol+'</b> '+v.label+'</li>').join('')+'</ul><div class="heatmap-scroll" tabindex="0" role="region" aria-label="Times tables map"><table class="heatmap"><caption class="sr-only">First and second factors, with latest practice evidence</caption><thead><tr><th scope="col">Table</th>'+matrixTables.map(n=>'<th scope="col">×'+n+'</th>').join('')+'</tr></thead><tbody>'+d.rows.map(r=>'<tr><th scope="row">'+r.a+'×</th>'+r.facts.map(f=>{const k=factStatus(f),v=evidenceStyles[k],label=f.a+' × '+f.b+': '+v.label;return '<td class="evidence-'+k+'" title="'+label+'"><span aria-hidden="true">'+v.symbol+'</span><span class="sr-only">'+v.label+'</span></td>'}).join('')+'</tr>').join('')+'</tbody></table></div></div>'+
@@ -171,18 +173,133 @@ function resultView(){
  if(result.kind==='interrupted')return mockStep('Attempt incomplete','The attempt was interrupted, so it wasn’t recorded or scored.','Return to MTC Mock','go:mock');
  const r=result;
  if(r.kind==='practice')return rewardFinish(r);
- return go('Back to Clubhouse','home','text')+intro('Mock complete','Your rehearsal result','These are your practice results, not an official MTC score.')+'<section class="panel playbox play"><div class="bigstat">'+r.score+'/25</div><p>Correct in this mock</p><div class="list" style="justify-content:center">'+(r.miss.length?r.miss.slice(0,10).map(factTag).join(''):'<span class="fact">No missed facts</span>')+'</div><p>'+ (r.miss.length?'Try a short round on the facts you missed.':'Keep your recall fresh with a mixed round.')+'</p><div class="actions" style="justify-content:center;margin-top:1.05rem">'+button(r.miss.length?'Practise my missed facts':'Start mixed practice','practise:'+(r.miss.length?'mockmiss':'mixed'))+go('View progress','progress','alt')+'</div></section>';
+ return go('Back to My children','family','text')+intro('Mock complete','Your rehearsal result','These are your practice results, not an official MTC score.')+'<section class="panel playbox play"><div class="bigstat">'+r.score+'/25</div><p>Correct in this mock</p><div class="list" style="justify-content:center">'+(r.miss.length?r.miss.slice(0,10).map(factTag).join(''):'<span class="fact">No missed facts</span>')+'</div><p>'+ (r.miss.length?'Try a short round on the facts you missed.':'Keep your recall fresh with a mixed round.')+'</p><div class="actions" style="justify-content:center;margin-top:1.05rem">'+go('View progress and speed','parents')+' '+go('Run another rehearsal','mock','alt')+'</div></section>';
 }
+
+let role='guest',family={...initialFamily},step=0;
+try{family={...family,...JSON.parse(localStorage.getItem('bb-role-demo-family-v1'))}}catch{}
+try{const r=sessionStorage.getItem('bb-role-demo-role');if(roles.includes(r))role=r}catch{}
+const storeFamily=()=>{try{localStorage.setItem('bb-role-demo-family-v1',JSON.stringify(family))}catch{}};
+const strip=()=>'<div class="demo-strip"><span>Demo · '+role+' view</span>'+(!game?button('Show me around','tour'):'')+(role==='parent'&&page!=='family'&&!game?go('My children','family'):'')+button('Switch role','switch-role')+'</div>';
+function login(){
+ const choices=[['child','Child'],['parent','Adult'],['centre','Centre']];
+ return `<section class="launch" aria-labelledby="club-title">
+  ${worldArt(getWorld('orbit'),'launch-space')}
+  <div class="pilot left">${art({...starter,colour:'sunshine',wear:'phones'})}</div>
+  <div class="pilot right">${art({...starter,colour:'mint',wear:'specs'})}</div>
+  <h1 id="club-title">Times Tables <span>Club</span></h1>
+  <div class="logons">${choices.map(([id,label])=>`<button type="button" data-do="role:${id}">${label} logon</button>`).join('')}</div>
+  <div class="launch-sign"><img src="${logoUrl}" alt="Best Brains">Demo only · No real accounts</div>
+ </section>`;
+}
+function familyPage(){
+ return '<section class="demo-shell"><span class="demo-tag">Parent demo</span><h1>My children</h1>'+
+ '<div data-guide="learner">'+(!family.registered?'<p>Add the sample child to try the registration flow.</p>'+button('Add sample child','family:add'):
+  '<h2>Sample learner</h2><p>You can always see this learner’s report, with or without a centre link.</p>'+go('View progress report','parents'))+'</div>'+
+ '<section data-guide="centre-link"><h2>Centre: '+(family.linked?'Sample Centre':'Not linked')+'</h2>'+
+ (!family.registered?'<p>Add the sample child before linking a centre. Sharing is off by default.</p>':
+  !family.linked?button('Link to Sample Centre','family:link','alt'):
+   '<p class="demo-note" role="status">Report sharing is '+(family.shared?'on. Sample Centre can view this report.':'off. Only the parent can view this report.')+'</p>'+
+   button(family.shared?'Stop sharing report':'Share report with Sample Centre','family:share','alt')+' '+button('Unlink centre','family:unlink','text'))+
+ '</section></section><section class="demo-shell" data-guide="mock"><h2>Year 4 MTC rehearsal</h2><p>Give your child a full practice check: 3 warm-ups and 25 scored questions. This is not the official school check.</p>'+
+ (family.registered?go('Run the full MTC rehearsal','mock'):'<p>Add the sample child to run the rehearsal.</p>')+'</section>';
+}
+function centrePage(){
+ const allowed=centreCanRead(family);
+ return '<section class="demo-shell"><span class="demo-tag">Centre demo</span><h1>Sample Centre</h1><p data-guide="centre-overview"><strong>'+Number(allowed)+' shared '+(allowed?'learner':'learners')+'</strong> · Only reports a parent has chosen to share are shown.</p></section>'+
+ (allowed?'<div class="demo-shell"><h2>Sample learner</h2><p>Parent has shared this report with Sample Centre.</p></div>'+
+  renderAnalytics(s,{role:'centre'})+'<details class="demo-centre-report"><summary>Open individual fact report</summary>'+parentPage({centre:true})+'</details>':
+  '<section class="demo-shell" data-guide="no-shares"><h2>No reports shared</h2><p>To try the dashboard, add and link the sample learner in Parent view, then turn on report sharing.</p></section>');
+}
+const tourDialog=document.createElement('dialog');
+tourDialog.id='child-tour';
+tourDialog.className='demo-tour';
+tourDialog.setAttribute('aria-labelledby','tour-title');
+tourDialog.setAttribute('aria-describedby','tour-copy');
+document.body.append(tourDialog);
+let tourTarget=null, tourExample=false, tourFlow=[];
+function positionTour(){
+ if(!tourDialog.open||!tourTarget?.isConnected)return;
+ const b=tourTarget.getBoundingClientRect(),w=tourDialog.clientWidth,h=tourDialog.clientHeight;
+ const spot=tourDialog.querySelector('.tour-spot'),card=tourDialog.querySelector('.tour-card');
+ const pad=4,gap=14,edge=10;
+ const left=Math.max(0,b.left-pad),top=Math.max(0,b.top-pad),
+ right=Math.min(w,b.right+pad),bottom=Math.min(h,b.bottom+pad);
+ if(bottom<=top||right<=left)return;
+ Object.assign(spot.style,{left:left+'px',top:top+'px',width:(right-left)+'px',height:(bottom-top)+'px'});
+ const cw=card.offsetWidth, below=Math.max(0,h-bottom-gap-edge), above=Math.max(0,top-gap-edge);
+ card.style.maxHeight=(h-2*edge)+'px';
+ const ch=card.offsetHeight;
+ const side=right+gap+cw+edge<=w?'right':left-gap-cw>=edge?'left':null;
+ const useSide=side&&below<ch&&above<ch;
+ let x,y,direction;
+ if(useSide){
+  x=side==='right'?right+gap:left-gap-cw;
+  y=Math.min(h-ch-edge,Math.max(edge,(top+bottom-ch)/2));
+  direction=side==='right'?'left':'right';
+ }else{
+  const useBelow=below>=ch||below>=above;
+  const available=useBelow?below:above;
+  card.style.maxHeight=Math.max(70,available)+'px';
+  x=Math.max(edge,Math.min(w-cw-edge,(left+right-cw)/2));
+  y=useBelow?bottom+gap:top-gap-card.offsetHeight;
+  direction=useBelow?'up':'down';
+ }
+ Object.assign(card.style,{left:x+'px',top:Math.max(edge,y)+'px'});
+ card.dataset.side=direction;
+}
+function openTour(n=0){
+ if(role==='guest'||(game&&!tourExample))return;
+ if(n===0||!tourDialog.open)tourFlow=guideFor(role,family);
+ if(!tourFlow[n])return;
+ step=n;
+ const item=tourFlow[n];
+ leave();tourExample=!!item.example;
+ page=item.page;
+ preview=null;worldPreview=null;note='';
+ history.replaceState(null,'','#'+page);
+ if(tourExample){
+  // A real question screen, with no timer, keyboard scoring or saved results.
+  game={mode:'practice',selection:'2',quiet:true,q:[[2,3]],i:0,log:[],value:'',feedback:false,duration:0,deadline:Infinity};
+ }
+ render();
+ tourTarget=root.querySelector(item.target);
+ if(!tourTarget){dismissTour();return}
+ tourDialog.innerHTML='<div class="tour-spot" aria-hidden="true"></div><section class="tour-card"><span class="demo-tag">Quick tour · '+(step+1)+' of '+tourFlow.length+'</span><h2 id="tour-title" tabindex="-1">'+item.title+'</h2><p id="tour-copy">'+item.copy+'</p><div class="actions">'+(step?button('Back','tour-back','alt'):'')+button(step===tourFlow.length-1?'Done':'Next','tour-next')+button('Skip tour','tour-close','text')+'</div></section>';
+ if(!tourDialog.open)tourDialog.showModal();
+ tourTarget.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});
+ positionTour();
+ tourDialog.querySelector('h2').focus({preventScroll:true});
+ requestAnimationFrame(positionTour);
+}
+function dismissTour(){
+ try{localStorage.setItem('bb-role-demo-tour-'+role+'-seen','1')}catch{}
+ tourDialog.close();tourTarget=null;
+ if(tourExample){tourExample=false;leave();render()}
+ root.querySelector('[data-do="tour"]')?.focus({preventScroll:true});
+}
+tourDialog.addEventListener('cancel',e=>{e.preventDefault();dismissTour()});
+window.addEventListener('resize',()=>{if(tourDialog.open){tourTarget?.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});positionTour()}});
+window.addEventListener('scroll',positionTour,{passive:true});
+function pickRole(r){
+ role=roles.includes(r)?r:'guest';
+ try{sessionStorage.setItem('bb-role-demo-role',role)}catch{}
+ rout(homePage(role,''));
+ if(role!=='guest'){let seen=false;try{seen=!!localStorage.getItem('bb-role-demo-tour-'+role+'-seen')||(role==='child'&&!!localStorage.getItem('bb-role-demo-tour-seen'))}catch{}if(!seen)openTour();}
+}
+
 function render({focus=false}={}){
- const active=!!game,isMock=active&&game.mode!=='practice',mockPage=isMock||page==='mock',scene=!isMock&&((active&&!game.quiet)||(!result&&!active&&['home','practice','lab','worlds'].includes(page)));document.body.classList.toggle('mock',mockPage);document.body.classList.toggle('mtc-ui',mockPage);document.body.classList.toggle('reduce-motion',!!s.reduceMotion||focusPrefs());document.body.classList.toggle('scene-page',scene);document.body.dataset.area=isMock?'mock':page;
- let body=active?((isMock||game.quiet)?gameView():questView()):result?resultView():({home,lab,practice,mock,progress,assets:sheet,worlds:worldPicker,parents:parentPage})[page]();
- root.innerHTML=(scene?worldArt(currentWorld(),'page-scenery'):'')+(mockPage?'':header())+'<main id="main" tabindex="-1">'+body+'</main>'+(mockPage?'':'<footer><span>Best Brains · Prototype · Demo data only</span><a href="#assets" data-do="go:assets">Character contact sheet</a></footer>');
+ page=homePage(role,page);
+ const active=(role==='child'||role==='parent')&&!!game,isMock=active&&game.mode!=='practice',mockPage=isMock||page==='mock',scene=!isMock&&((active&&!game.quiet)||(!result&&!active&&['home','practice','lab','worlds'].includes(page)));document.body.classList.toggle('mock',mockPage);document.body.classList.toggle('mtc-ui',mockPage);document.body.classList.toggle('reduce-motion',!!s.reduceMotion||focusPrefs());document.body.classList.toggle('scene-page',scene);document.body.dataset.area=isMock?'mock':page;
+ let body=active?((isMock||game.quiet)?gameView():questView()):result?resultView():({home,lab,practice,mock,progress,assets:sheet,worlds:worldPicker,parents:()=>family.registered?renderAnalytics(s,{role:'parent'})+parentPage():familyPage(),login,family:familyPage,centre:centrePage})[page]();
+ root.innerHTML=(scene?worldArt(currentWorld(),'page-scenery'):'')+(role==='guest'?'':strip())+(role==='child'&&!mockPage?header():'')+
+ '<main id="main" tabindex="-1">'+body+'</main>'+(role==='guest'?'':'<footer><span>Best Brains · Demo data only</span></footer>');
  if(focus){let heading=root.querySelector('h1')||root.querySelector('main');if(heading){heading.setAttribute('tabindex','-1');heading.focus({preventScroll:true});window.scrollTo(0,0)}}
 }
 function announce(msg){say.textContent=msg}
 function stop(){clearInterval(clock);clock=null}
 function leave(){stop();game=null;result=null}
-function rout(p){if(!(p in names))p='home';leave();preview=null;worldPreview=null;note='';page=p;if(location.hash!=='#'+p)history.pushState(null,'','#'+p);render({focus:true})}
+function rout(p){p=homePage(role,p);if(p==='mock'&&!family.registered)p='family';leave();preview=null;worldPreview=null;note='';page=p;if(location.hash!=='#'+p)history.pushState(null,'','#'+p);render({focus:true})}
 function shuffleUnique(q,n){let seen=new Set();return q.filter(x=>!seen.has(key(x))&&seen.add(key(x))).slice(0,n)}
 function practiceQ(k){
  if(k==='focus'||k==='speed-focus'){
@@ -194,28 +311,34 @@ function practiceQ(k){
  let needs=k==='mockmiss'?s.lastMiss:k==='tricky'?[...s.lastMiss,...trouble()]:[];
  return shuffleUnique([...needs,...shuffle(all)],5);
 }
-function startPractice(k,{seconds,main=false}={}){leave();page='practice';const duration=(seconds??practiceSeconds(pace,focusPrefs(),k))*1000;game={mode:'practice',selection:k,quiet:!main&&focusPrefs()&&!duration,q:practiceQ(k),i:0,log:[],value:'',feedback:false,duration,deadline:Infinity,launchStep:3,launchUntil:duration?performance.now()+3000:0};render({focus:true});if(duration)announce('Round starts in 3');clock=setInterval(tick,40)}
-function startMock(mode){leave();page='mock';const q=mode==='warm'?[[2,3],[5,4],[3,8]]:form();game={mode,q,m:run(q,{start:performance.now()})};render({focus:true});clock=setInterval(tick,30)}
+function startPractice(k,{seconds,main=false}={}){if(role!=='child')return;leave();page='practice';const duration=(seconds??practiceSeconds(pace,focusPrefs(),k))*1000,now=performance.now();game={startedAt:duration?null:now,questionAt:now,hiddenMs:0,mode:'practice',selection:k,quiet:!main&&focusPrefs()&&!duration,q:practiceQ(k),i:0,log:[],value:'',feedback:false,duration,deadline:Infinity,launchStep:3,launchUntil:duration?performance.now()+3000:0};render({focus:true});if(duration)announce('Round starts in 3');clock=setInterval(tick,40)}
+function startMock(mode){if(role!=='parent'||!family.registered)return;leave();page='mock';const q=mode==='warm'?[[2,3],[5,4],[3,8]]:form(),now=performance.now();game={mode,q,startedAt:now,m:run(q,{start:now})};render({focus:true});clock=setInterval(tick,30)}
+function recordDemoSession(g,answers,mode,timed){
+ const correctAnswers=answers.filter(r=>r.ok),times=correctAnswers.map(r=>r.responseMs).filter(Number.isFinite);
+ const durationMs=Math.max(0,Math.round(performance.now()-(g.startedAt??performance.now())-(g.hiddenMs??0)));
+ const data={at:Date.now(),durationMs,correct:correctAnswers.length,total:answers.length,mode,timed,avgResponseMs:timed&&times.length?Math.round(times.reduce((a,b)=>a+b,0)/times.length):null};
+ s.demoSessions=[data,...(Array.isArray(s.demoSessions)?s.demoSessions:[])].slice(0,100);
+}
 function endMock(){
  let g=game;stop();game=null;
  if(g.mode==='warm'){result={kind:'warm'};render({focus:true});return}
  let hist=g.m.history,miss=hist.filter(i=>!i.ok).map(i=>i.q);
- result={kind:'mock-thanks',score:hist.length-miss.length,miss};s.mocks.unshift({score:result.score,at:Date.now()});s.mocks=s.mocks.slice(0,20);s.lastMiss=miss;recordEvidence(s,hist,'mock');save();render({focus:true});
+ result={kind:'mock-thanks',score:hist.length-miss.length,miss};s.mocks.unshift({score:result.score,at:Date.now()});s.mocks=s.mocks.slice(0,20);s.lastMiss=miss;recordEvidence(s,hist,'mock');recordDemoSession(g,hist,'mock',true);save();render({focus:true});
 }
 function afterMock(){if(game.m.stage==='finished')endMock();else render({focus:true})}
 function practiceLock(force=false){
  const g=game;if(g.feedback||(!force&&!g.value))return;
- const q=g.q[g.i],ok=correct(q,g.value);g.log.push({q,value:g.value,ok,timedOut:force});g.feedback=true;
+ const q=g.q[g.i],ok=correct(q,g.value);g.log.push({q,value:g.value,ok,timedOut:force,responseMs:g.duration?Math.min(g.duration,Math.max(0,performance.now()-g.questionAt)):null});g.feedback=true;
  if(!ok&&!g.duration){const later=g.q.findIndex((x,i)=>i>=g.i+2&&key(x)===key(q));if(later<0&&g.i<g.q.length-2){g.q[g.q.length-1]=q}}
  render();root.querySelector('[data-do=next]')?.focus({preventScroll:true});announce(ok?'Correct':'The answer is '+q[0]*q[1]);
 }
-function nextPractice(){const g=game;if(!g?.feedback)return;if(g.i===g.q.length-1){const seconds=g.duration/1000;practiceDone(s,g.log,{seconds});const speed=speedRound(seconds,g.log);if(speed){s.latestSpeed=speed;s.speedRounds=(s.speedRounds??0)+1}else if(!seconds)recordEvidence(s,g.log,'practice');else s.speedRounds=(s.speedRounds??0)+1;save();result={kind:'practice',n:g.log.length,ok:g.log.filter(x=>x.ok).length,selection:g.selection,seconds,earned:!!speed};game=null;stop();render({focus:true});return}g.i++;g.feedback=false;g.value='';g.deadline=g.duration?performance.now()+g.duration:Infinity;render({focus:true})}
+function nextPractice(){const g=game;if(!g?.feedback)return;if(g.i===g.q.length-1){const seconds=g.duration/1000;practiceDone(s,g.log,{seconds});const speed=speedRound(seconds,g.log);if(speed){s.latestSpeed=speed;s.speedRounds=(s.speedRounds??0)+1}else if(!seconds)recordEvidence(s,g.log,'practice');else s.speedRounds=(s.speedRounds??0)+1;recordDemoSession(g,g.log,'practice',!!seconds);save();result={kind:'practice',n:g.log.length,ok:g.log.filter(x=>x.ok).length,selection:g.selection,seconds,earned:!!speed};game=null;stop();render({focus:true});return}g.i++;g.feedback=false;g.value='';g.questionAt=performance.now();g.deadline=g.duration?g.questionAt+g.duration:Infinity;render({focus:true})}
 function tick(){
  if(!game)return;
  let now=performance.now(),g=game;
  if(g.launchUntil){
   if(now>=g.launchUntil){
-   g.launchUntil=0;g.goUntil=now+650;g.deadline=now+g.duration;render({focus:true});announce('Go. '+fmt(g.q[0]));return;
+   g.launchUntil=0;g.startedAt=now;g.questionAt=now;g.goUntil=now+650;g.deadline=now+g.duration;render({focus:true});announce('Go. '+fmt(g.q[0]));return;
   }
   const step=Math.max(0,Math.ceil((g.launchUntil-now)/1000));
   if(step!==g.launchStep){
@@ -240,6 +363,15 @@ function enterKey(k){
 document.addEventListener('click',e=>{
  let k=e.target.closest('[data-key]');if(k){enterKey(k.dataset.key);return}
  let item=e.target.closest('[data-do]');if(!item)return;e.preventDefault();let [op,a,b]=item.dataset.do.split(':');
+ if(op==='role' && role==='guest'){pickRole(a);return}
+ if(op==='switch-role'){if(game&&!confirm('Leave this round? It won’t be saved.'))return;pickRole('guest');return}
+ if(op==='tour'){openTour();return}
+ if(op==='tour-back'){openTour(step-1);return}
+ if(op==='tour-next'){if(step===tourFlow.length-1)dismissTour();else openTour(step+1);return}
+ if(op==='tour-close'){dismissTour();return}
+ if(op==='family'){if(role==='parent'){family=changeFamily(family,a);storeFamily();render({focus:true});}return}
+ if(role!=='child' && !(op==='go'||(role==='parent'&&['pdf','warm','mock-ready','test','mock-result'].includes(op))))return;
+
  if(op==='go'){if(game&&!confirm('Leave this round? It won’t be saved.'))return;rout(a)}
  if(op==='tab'&&Object.hasOwn(namesSlot,a)){tab=a;note='';preview=null;render();root.querySelector('[data-do="tab:'+a+'"]')?.focus()}
  if(op==='equip'&&Object.hasOwn(namesSlot,a)){
@@ -291,7 +423,7 @@ document.addEventListener('submit',e=>{
  s.brainAlias=pair;save();preview=null;note='Buddy name saved.';render();root.querySelector('#brain-name-form button[type=submit]')?.focus({preventScroll:true});announce(brainName()+' saved.');
 });
 document.addEventListener('change',e=>{if(e.target.name==='pace')pace=Number(e.target.value);if(e.target.id==='noPad')noPad=e.target.checked;if(e.target.id==='reduceMotion'){s.reduceMotion=e.target.checked;save();document.body.classList.toggle('reduce-motion',!!s.reduceMotion||focusPrefs())}if(e.target.id==='focusMode'){s.focusMode=e.target.checked;save();render();root.querySelector('#focusMode')?.focus({preventScroll:true})}});
-document.addEventListener('keydown',e=>{if(worldPreview&&e.key==='Escape'){root.querySelector('[data-do=closepreview]')?.click();return}if(!game||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;if(e.key==='Enter'&&e.target.closest?.('button:not([data-key]),button[data-key=Enter]'))return;if(/^\d$/.test(e.key)||['Backspace','Delete','Enter'].includes(e.key)){e.preventDefault();enterKey(e.key)}});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&game?.m){leave();result={kind:'interrupted'};render()}});
-window.addEventListener('popstate',()=>rout(location.hash.slice(1)||'home'));
-page=names[location.hash.slice(1)]?location.hash.slice(1):'home';render();
+document.addEventListener('keydown',e=>{if(tourDialog.open)return;if(worldPreview&&e.key==='Escape'){root.querySelector('[data-do=closepreview]')?.click();return}if(!game||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;if(e.key==='Enter'&&e.target.closest?.('button:not([data-key]),button[data-key=Enter]'))return;if(/^\d$/.test(e.key)||['Backspace','Delete','Enter'].includes(e.key)){e.preventDefault();enterKey(e.key)}});
+document.addEventListener('visibilitychange',()=>{if(!game)return;if(document.hidden&&game.m){leave();result={kind:'interrupted'};render();return}if(document.hidden){game.hiddenAt=performance.now()}else if(game.hiddenAt!=null){game.hiddenMs=(game.hiddenMs??0)+Math.max(0,performance.now()-Math.max(game.hiddenAt,game.startedAt??game.hiddenAt));game.hiddenAt=null}});
+window.addEventListener('popstate',()=>{if(tourDialog.open)dismissTour();rout(location.hash.slice(1)||'home')});
+document.body.classList.add('demo-app');page=homePage(role,location.hash.slice(1));render();

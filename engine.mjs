@@ -24,11 +24,11 @@ export function form(r=Math.random){
 }
 export const correct=(q,value)=>value!==''&&Number(value)===q[0]*q[1];
 export function run(questions,{duration=6000,gap=3000,start=0}={}){
- let i=0,value='',stage='question',deadline=start+duration,history=[];
+ let i=0,value='',stage='question',deadline=start+duration,questionAt=start,history=[];
  return {get stage(){return stage},get deadline(){return deadline},get index(){return i},get value(){return value},get history(){return history},
   input(k,now){if(stage!=='question'||now>=deadline)return false;if(k==='Backspace'||k==='Delete'){value=value.slice(0,-1);return true}if(/^\d$/.test(k)&&value.length<3){value+=k;return true}return false},
-  lock(now){if(stage!=='question')return false;const q=questions[i];history.push({q,value,ok:correct(q,value)});stage=i===questions.length-1?'finished':'gap';deadline=Math.min(now,deadline)+gap;return true},
-  tick(now){if(stage==='question'&&now>=deadline){this.lock(deadline);return 'locked'}if(stage==='gap'&&now>=deadline){i++;value='';stage='question';deadline=now+duration;return 'next'}return ''}};
+  lock(now){if(stage!=='question')return false;const q=questions[i];history.push({q,value,ok:correct(q,value),responseMs:Math.max(0,Math.min(now,deadline)-questionAt)});stage=i===questions.length-1?'finished':'gap';deadline=Math.min(now,deadline)+gap;return true},
+  tick(now){if(stage==='question'&&now>=deadline){this.lock(deadline);return 'locked'}if(stage==='gap'&&now>=deadline){i++;value='';stage='question';questionAt=now;deadline=now+duration;return 'next'}return ''}};
 }
 export const blank=()=>({bolts:0,rounds:0,rewardRounds:0,profile:{brain:'pip',wear:'plain',look:'plain',shoes:'plain'},facts:{},mocks:[],lastMiss:[],practice:[],seen:0});
 export function migrateProgress(s){s.rewardRounds??=Math.max(0,Number(s.rounds)||0);return s}

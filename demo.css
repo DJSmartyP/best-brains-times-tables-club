@@ -1,0 +1,71 @@
+.demo-strip{background:#152957;color:white;padding:.55rem 1rem;display:flex;justify-content:center;gap:.7rem;align-items:center;flex-wrap:wrap;font-size:.92rem}
+.demo-strip button{background:#ffdf84;color:#172d53;border:0;border-radius:.65rem;padding:.42rem .7rem;font:inherit;font-weight:800;cursor:pointer}
+.demo-shell{max-width:65rem;margin:1.4rem auto 2rem;padding:clamp(1rem,4vw,2.75rem);border-radius:1.4rem;background:#fbfdff;color:#172d53;border:1px solid #c8ddf6;box-shadow:0 16px 50px #14235425}
+.demo-shell h1{font-size:clamp(2rem,5vw,3.25rem);line-height:1.1;margin:.5rem 0}
+.demo-shell p,.demo-tour p{max-width:62ch;line-height:1.55}
+.demo-shell .logo{width:9rem;max-width:100%;height:auto}
+.demo-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.8rem;margin:1.35rem 0}
+.demo-role{display:flex;flex-direction:column;align-items:flex-start;gap:.35rem;border:2px solid transparent;border-radius:1rem;padding:1rem;text-align:left;min-height:9rem;font:inherit;color:#172d53;background:#dbf5e9;cursor:pointer}
+.demo-role:nth-child(2){background:#e5edff}.demo-role:nth-child(3){background:#ffefd0}
+.demo-role:hover,.demo-role:focus-visible{border-color:#315493}
+.demo-role strong{font-size:1.28rem}.demo-role .icon{font-size:1.45rem}
+.demo-tag{display:inline-block;background:#fce19d;color:#332823;font-weight:800;padding:.3em .75em;border-radius:99px;font-size:.88rem}
+.demo-note{border-left:4px solid #3765b8;padding:.55rem .8rem;background:#eaf2fd;border-radius:.35rem}
+.demo-tour{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:transparent;overflow:hidden;color:#182b51}
+.demo-tour::backdrop{background:transparent}
+.tour-card{position:absolute;z-index:1;width:min(20rem,calc(100% - 20px));overflow:auto;box-sizing:border-box;border:2px solid #406dd8;border-radius:1.05rem;padding:.85rem 1rem;background:#fff;color:#182b51;box-shadow:0 10px 30px #111d3f80}
+.tour-card h2{margin:.42rem 0;font-size:clamp(1.25rem,4vw,1.65rem)}
+.tour-card p{font-size:1rem;margin:.35rem 0}
+.tour-card .actions{margin-top:.7rem;gap:.3rem;flex-wrap:wrap}
+.tour-card .actions .button{min-height:44px;padding:.35rem .7rem}
+.tour-spot{position:absolute;z-index:0;border-radius:.75rem;outline:3px solid #ffdf84;box-shadow:0 0 0 150vmax #101c3abe;pointer-events:none}
+.tour-card[data-side=up]{border-top-color:#e3a623}
+.tour-card[data-side=down]{border-bottom-color:#e3a623}
+.tour-card[data-side=left]{border-left-color:#e3a623}
+.tour-card[data-side=right]{border-right-color:#e3a623}
+@media(max-width:580px){.demo-grid{grid-template-columns:1fr}.demo-role{min-height:0}}
+
+/* Role selection shares the Orbit Station scenery and Brain Lab toys. */
+body[data-area=login] #main{margin:0;padding:0;max-width:none;width:100%}
+.launch{position:relative;isolation:isolate;overflow:hidden;height:100vh;height:100dvh;display:grid;grid-template-rows:34% 44% 22%;justify-items:center;align-items:center;background:#162359;text-align:center;color:white;container-type:size}
+.launch .launch-space{z-index:-3}
+.launch:before{content:"";position:absolute;inset:0;z-index:-2;background:radial-gradient(ellipse at 50% 45%,#291560b3,transparent 72%),linear-gradient(#17125175,transparent 63%,#110939df)}
+.launch #club-title{font:1000 min(10cqh,11cqw)/.92 Nunito,sans-serif;margin:0;color:white;text-transform:uppercase;letter-spacing:-.055em;transform:rotate(-4deg);paint-order:stroke fill;-webkit-text-stroke:.105em #201755;filter:drop-shadow(0 .055em #201755) drop-shadow(0 .017em 0 white)}
+.launch h1 span{display:block;font-size:1.48em;color:#ffde46;letter-spacing:.015em}
+.launch h1 span:before,.launch h1 span:after{content:"";display:inline-block;background:#ffde46;width:.4em;height:.65em;clip-path:polygon(50% 0,100% 0,62% 38%,97% 38%,0 100%,32% 54%,0 54%);margin:0 .17em}
+.launch h1 span:before{transform:scaleX(-1)}
+.launch .pilot{position:absolute;top:57%;width:min(40cqw,59cqh);z-index:-1;filter:drop-shadow(0 1cqh 1cqh #12084388)}
+.launch .toy-avatar{max-width:none}
+.launch .left{left:17%;transform:translate(-50%,-50%)}
+.launch .right{right:17%;transform:translate(50%,-50%)}
+.logons{display:grid;width:min(44cqh,49cqw);gap:2.2cqh}
+.logons button{font:900 min(3.55cqh,5.7cqw)/1 Nunito,sans-serif;letter-spacing:-.025em;text-transform:uppercase;border:2px solid #ffffff85;border-radius:min(2cqh,4cqw);background:#ffce36;color:#201443;height:min(10cqh,15cqw);padding:0;box-shadow:0 .55cqh #a65b0c,0 1cqh 1.4cqh #10063188;cursor:pointer}
+.logons button:nth-child(2){background:#0565c9;color:white;box-shadow:0 .55cqh #103674,0 1cqh 1.4cqh #10063188}
+.logons button:last-child{background:#872bbc;color:white;box-shadow:0 .55cqh #491478,0 1cqh 1.4cqh #10063188}
+.logons button:hover{filter:brightness(1.1);transform:translateY(-2px)}
+.logons button:focus-visible{outline:4px solid white;outline-offset:4px}
+.logons button:active{transform:translateY(3px)}
+.launch-sign{display:grid;justify-items:center;gap:1.3cqh;font-weight:800;font-size:clamp(11px,1.7cqh,16px);text-shadow:0 1px 4px #130344}
+.launch-sign img{width:min(23cqh,38cqw);background:white;padding:3% 5%;border-radius:1.25cqh}
+@media(max-aspect-ratio:4/5){
+ .launch .pilot{width:51cqw;top:54%}
+ .launch .left{left:7%}
+ .launch .right{right:7%}
+ .launch #club-title{align-self:end;margin-bottom:3cqh}
+ .logons{width:53cqw}
+}
+body[data-area=login]{overflow:hidden}
+.launch .pilot:before,.launch .pilot:after{content:"";position:absolute;border-radius:50%;left:50%;top:85%;transform:translate(-50%,-50%);z-index:-1}
+.launch .pilot:before{width:80%;height:14%;background:radial-gradient(ellipse,#475b99 38%,#567bd0 59%,#adf8ff 61%,#42deff 63%,#1e4189 65%,#193071 69%,#83cbff 70%);box-shadow:0 .65cqh #3866b0,0 1.6cqh #172355,0 2cqh #60defb,0 3cqh 2cqh #060524ad}
+.launch .pilot:after{width:56%;height:8%;background:radial-gradient(ellipse at 28% 54%,#080928ee,transparent 36%),radial-gradient(ellipse at 72% 54%,#080928ee,transparent 36%)}
+@media(max-aspect-ratio:4/5){
+ .launch{grid-template-rows:28% 34% 38%}
+ .launch #club-title{align-self:center;margin:0}
+ .launch .pilot{width:min(47cqw,34cqh);top:76%}
+ .launch .left{left:20%}
+ .launch .right{right:20%}
+ .logons{width:62cqw;gap:1.65cqh}
+ .logons button{height:8.5cqh}
+ .launch-sign{align-self:end;margin-bottom:2cqh;font-size:11px;gap:1cqh}
+ .launch-sign img{width:min(25cqw,15cqh)}
+}
