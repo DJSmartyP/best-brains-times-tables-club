@@ -1,6 +1,7 @@
+import {directoryKey,legacyKey,centres,clean,progressKey,readDirectory,newCode,pupilsFor,accountForm,roster} from './accounts.mjs';
 import {today,streak,review,titles,makeRound,choices,tableMap,recordRound} from './maths.mjs';
-import {renderAnalytics} from './analytics.mjs?v=8';
-import {roles,homePage,initialFamily,changeFamily,centreCanRead,guideFor} from './demo.mjs?v=8';
+import {dashboard} from './dashboards.mjs?v=9';
+import {roles,homePage,initialFamily,centreCanRead,guideFor} from './demo.mjs?v=9';
 import {all,tables,shuffle,key,form,run,correct,blank,practiceDone,migrateProgress,practiceSeconds,speedRound} from './engine.mjs?v=2';
 import {items,inventory,art as legacyArt,brainNameParts,savedBrainAlias} from './avatar.mjs';
 import {toyArt as art,toyPalette,toyColour,validToyColour,toyImageUrl} from './toy-avatar.mjs?v=13';
@@ -8,7 +9,7 @@ import {platform,worldMeter,groupsHint,stageFinish} from './motion.mjs';
 import {worlds,getWorld,worldTexture} from './worlds.mjs?v=8';
 import {rewards,owned,offer,buy,migrateRewards,costLabel,rewardEntry,rewardTrack} from './rewards.mjs?v=12';
 import {recordEvidence,reportData,createParentPdf,logoJpeg,reportJpeg,childProgress,reportWorldScene,matrixTables,evidenceStyles,factStatus} from './parents.mjs?v=8';
-const root=document.querySelector('#root'),say=document.querySelector('#announce'), storage='bb-club-role-demo-progress-v1';
+const root=document.querySelector('#root'),say=document.querySelector('#announce'); let storage=legacyKey;
 let s=blank();try{let x=JSON.parse(localStorage.getItem(storage));if(x?.profile&&x?.facts)s=x}catch{}
 migrateRewards(s);migrateProgress(s);
 const save=()=>{try{localStorage.setItem(storage,JSON.stringify(s))}catch{}};
@@ -100,7 +101,9 @@ function finishMaths(g){
  if(g.log.length){
  practiceDone(s,g.log);recordEvidence(s,g.log,'practice');
  recordDemoSession(g,g.log,'practice',['minute','check'].includes(g.id));
- if(+g.id===s.assigned)delete s.assigned;
+ if(+g.id===s.assigned&&centreCanRead(family)){
+  s.lastTask={table:s.assigned,score:g.log.filter(x=>x.ok).length,at:Date.now()};delete s.assigned;
+ }
  result=recordRound(s,g);save();
  }else result={kind:'math',id:g.id,title:g.title,hits:0,log:[]};
  render({focus:true});
@@ -133,9 +136,6 @@ function notebook(){
  return '<section class="demo-shell"><h1>My maths notebook</h1><h2>My practice checks</h2>'+
  (checks.length?'<div class="mc-review">'+checks.slice(0,8).map(x=>'<span>'+new Date(x.at).toLocaleDateString('en-GB')+' · <b>'+x.score+'/25</b></span>').join('')+'</div>':'<p>Finish a practice check to see your scores here.</p>')+
  '<h2>Accuracy by times table</h2>'+tableMap(s)+'<p>Each percentage shows how often you answered correctly. A dash means you haven’t tried that table yet.</p>'+go('My Buddy','lab')+go('Home','home','alt')+'</section>'+progress();
-}
-function tutorPractice(){
- return '<section class="demo-shell"><h2>Accuracy by times table</h2>'+tableMap(s,false)+'<h2>Assign practice</h2><p>Choose a table to set 10 questions on the child’s home screen on this device.</p><div class="mc-assign">'+tables.map(t=>button(t+'×','assign:'+t,s.assigned===t?'sun':'alt')).join('')+'</div><p role="status">'+(s.assigned?'Assigned: '+s.assigned+' times table. '+button('Remove','assign:0','text'):'No practice assigned.')+'</p></section>';
 }
 function worldPicker(){
  return intro('Explore · Collect · Equip','Choose your world','Earn Bolts in timed rounds, daily warm-ups and Find the product. Worlds unlock along the gear trail. Colour unlocks are separate.')+offerBar()+
@@ -172,7 +172,7 @@ function lab(){
 function practice(){return '<section class="practice-intro">'+worldArt(currentWorld())+'<div><span class="eyebrow">Practice in '+currentWorld().name+'</span><h1>Play &amp; practise</h1><p>Five questions. Play with a timer to earn a Bolt and work towards your next level, or practise without a timer.</p>'+go('Change world','worlds','dark-outline')+'</div></section>'+'<div class="panel pace-panel"><fieldset><legend>How fast shall we go?</legend><div class="pace-options">'+[[0,'No timer','Take your time'],[10,'10 seconds','Try getting quicker'],[6,'6 seconds','Try Year 4 check speed']].map(([n,title,sub])=>'<label><input type="radio" name="pace" value="'+n+'" '+((focusPrefs()?0:pace)===n?'checked':'')+(focusPrefs()&&n?' disabled':'')+'><span><strong>'+title+'</strong><small>'+sub+'</small></span></label>').join('')+'</div><p>Start with a table you know. When you are getting most answers right, give the next speed a go.</p></fieldset><label class="practice-controls"><input class="switch" id="focusMode" type="checkbox" '+(focusPrefs()?'checked':'')+'> <strong>Quiet practice:</strong> turn off the timer and hide the game art</label><label class="practice-controls"><input class="switch" id="reduceMotion" type="checkbox" '+(s.reduceMotion?'checked':'')+'> <strong>Less animation</strong></label></div>'+'<div class="grid">'+pick('Pick a table','Build confidence one table at a time.','Choose below')+pick('Mixed practice','A bit of everything from the 2 to 12 times tables.',button('Start mixed round','practise:mixed'))+pick('My tricky facts','Revisit mistakes from practice and your latest mock.',button('Start tricky round','practise:tricky'))+'</div>'+section('Choose a table','')+'<div class="tables">'+tables.map(t=>button(t+'×','practise:'+t,'alt')).join('')+'</div>'}
 const pick=(title,sub,action)=>'<article class="panel feature"><h3>'+title+'</h3><p>'+sub+'</p>'+action+'</article>';
 function mockLanding(){return intro('Year 4 · England','MTC Mock','A practice mock, not the official check.')+'<section class="panel playbox"><h3>Get used to the real pace</h3><div class="check-info"><p><b>3 warm-ups</b>, then <b>25 scored questions</b>. Warm-ups don’t count.</p><p><b>6 seconds</b> to answer each question. Enter submits early, otherwise your answer is taken when time runs out. There’s a <b>3-second gap</b> between questions.</p><p>Your score and missed facts appear at the end. There is no pass mark.</p><label><input class="switch" id="noPad" type="checkbox" '+(noPad?'checked':'')+'> Hide the on-screen keypad (keyboard only)</label></div>'+button('Start now','warm','mtc-start')+'</section>'}
-function mock(){return '<div class="mtc-shell">' +go('Back to My children','family','text')+mockLanding()+'</div>'}
+function mock(){return '<div class="mtc-shell">' +go('Back to family dashboard','family','text')+mockLanding()+'</div>'}
 const mockStep=(title,copy,label,op)=>'<section class="mtc-shell"><p class="mtc-brand">Best Brains practice mock</p><h1>'+title+'</h1><p>'+copy+'</p>'+button(label,op,'mtc-start')+'</section>';
 function mockQuestion(g){
  const i=g.m.index,practice=g.mode==='warm',q=g.q[i];
@@ -188,7 +188,7 @@ function progress(){
 const stat=(v,n)=>'<article class="panel"><div class="statval">'+v+'</div><strong>'+n+'</strong></article>';
 function parentPage({centre=false}={}){
  const d=reportData(s),top=[...d.rows].sort((a,b)=>b.retry.length-a.retry.length).find(x=>x.retry.length),first=d.rows.find(x=>x.untested.length),hint=top?'Start with '+top.retry.slice(0,3).map(x=>x.a+' × '+x.b).join(', ')+'.':first?'Try the '+first.a+'× table to get more evidence.':'Keep recall fresh with a mixed round.';
- return '<section class="parent-hero"><div>'+intro(centre?'Best Brains · Centre view':'Best Brains · Parent view',centre?'Sample learner’s times tables progress':'Your child’s times tables progress','See what’s secure, what to practise and what we haven’t checked yet.')+'<div class="actions">'+(centre?'':button('Download PDF report','pdf','sun'))+'<span class="download-status" role="status"></span></div>'+(centre?'':'<p class="parent-download-note">Includes a My Buddy page for your child.</p>')+'</div>'+art({...starter,wear:'clip'})+'</section>'+
+ return '<section class="parent-hero"><div>'+intro(centre?'Best Brains · Centre view':'Best Brains · Parent view',centre?clean(current?.name)+'’s times tables progress':'Your child’s times tables progress','See what’s secure, what to practise and what we haven’t checked yet.')+'<div class="actions">'+(centre?'':button('Download PDF report','pdf','sun'))+'<span class="download-status" role="status"></span></div>'+(centre?'':'<p class="parent-download-note">Includes a Buddy page for your child.</p>')+'</div>'+art({...starter,wear:'clip'})+'</section>'+
  '<div class="parent-next"><section class="callout"><div><strong>What to practise next</strong><p>'+hint+'</p><small>No timer in this round.</small></div>'+'</section><section class="panel parent-speed"><div><strong>Latest five-question speed round</strong><p>'+(d.speed?d.speed.correct+' out of '+d.speed.total+' right · '+d.speed.seconds+' seconds per question.':'No five-question speed round completed yet.')+'</p><small>Speed is shown separately from the fact map.</small></div></section></div>'+
  '<div class="grid">'+stat(d.mastered+' / 11','Tables mastered in this app')+stat(d.tested+' / 121','Facts checked in practice or a mock')+stat(d.latest==null?'Not taken':d.latest+'/25','Latest practice mock')+'</div>'+
  section('Times tables map','See the evidence for every fact, not just a total score.')+
@@ -203,8 +203,9 @@ async function downloadReport(item){
  try{
   const d=reportData(s),w=currentWorld(),name=brainName(),t=worldTexture(w.id),avatarUrl=(await toyImageUrl(s.profile).catch(()=>null))||'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(legacyArt(s.profile));
   const [pic,scene]=await Promise.all([logoJpeg(logoUrl),reportWorldScene(t.sprite,t.tile,avatarUrl)]),avatar=scene?null:await reportJpeg(avatarUrl,'#e6f5ff',720);
+  if(role==='centre'&&!centreCanRead(family))return;
   const blob=createParentPdf(d,new Intl.DateTimeFormat('en-GB',{dateStyle:'long'}).format(new Date()),pic,{progress:childProgress(s,d),scene,avatar,avatarName:name,world:w.name}),url=URL.createObjectURL(blob),a=document.createElement('a');
-  a.href=url;a.download='Best Brains - Times Tables Progress.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);if(live)live.textContent='PDF downloaded.';
+  a.href=url;a.download='Best Brains - '+clean(current?.name)+' - Times Tables Progress.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);if(live)live.textContent='PDF downloaded.';
  }catch{if(live)live.textContent='Could not make the PDF. Please try again.'}finally{item.disabled=false}
 
 }
@@ -254,40 +255,75 @@ function resultView(){
  if(result.kind==='interrupted')return mockStep('Attempt incomplete','The attempt was interrupted, so it wasn’t recorded or scored.','Return to MTC Mock','go:mock');
  const r=result;
  if(r.kind==='practice')return rewardFinish(r);
- return go('Back to My children','family','text')+intro('Mock complete','Your rehearsal result','These are your practice results, not an official MTC score.')+'<section class="panel playbox play"><div class="bigstat">'+r.score+'/25</div><p>Correct in this mock</p><div class="list" style="justify-content:center">'+(r.miss.length?r.miss.slice(0,10).map(factTag).join(''):'<span class="fact">No missed facts</span>')+'</div><p>'+ (r.miss.length?'Try a short round on the facts you missed.':'Keep your recall fresh with a mixed round.')+'</p><div class="actions" style="justify-content:center;margin-top:1.05rem">'+go('View progress and speed','parents')+' '+go('Run another rehearsal','mock','alt')+'</div></section>';
+ return go('Back to family dashboard','family','text')+intro('Mock complete','Your rehearsal result','These are your practice results, not an official MTC score.')+'<section class="panel playbox play"><div class="bigstat">'+r.score+'/25</div><p>Correct in this mock</p><div class="list" style="justify-content:center">'+(r.miss.length?r.miss.slice(0,10).map(factTag).join(''):'<span class="fact">No missed facts</span>')+'</div><p>'+ (r.miss.length?'Try a short round on the facts you missed.':'Keep your recall fresh with a mixed round.')+'</p><div class="actions" style="justify-content:center;margin-top:1.05rem">'+go('View progress and speed','parents')+' '+go('Run another rehearsal','mock','alt')+'</div></section>';
 }
 
-let role='guest',family={...initialFamily},step=0;
-try{family={...family,...JSON.parse(localStorage.getItem('bb-role-demo-family-v1'))}}catch{}
-try{const r=sessionStorage.getItem('bb-role-demo-role');if(roles.includes(r))role=r}catch{}
-const storeFamily=()=>{try{localStorage.setItem('bb-role-demo-family-v1',JSON.stringify(family))}catch{}};
-const strip=()=>'<div class="demo-strip"><span>Demo · '+role+' view</span>'+(!game?button('Show me around','tour'):'')+(role==='parent'&&page!=='family'&&!game?go('My children','family'):'')+button('Switch role','switch-role')+'</div>';
+let role='guest',family={...initialFamily},step=0,period=7,stage='',owner='',centre='',current=null;
+let db;
+try{db=readDirectory()}catch{db={parents:[],pupils:[]}}
+const parentAccount=()=>db.parents.find(x=>x.id===owner);
+function selectPupil(pupil){
+ current=pupil||null;
+ family={registered:!!current,linked:!!current?.centre};
+ storage=current?progressKey(current.id):legacyKey;
+ s=blank();
+ try{const previous=JSON.parse(localStorage.getItem(storage));if(previous?.profile&&previous?.facts)s=previous}catch{}
+ migrateRewards(s);migrateProgress(s);
+}
+function openProfile(next,pupil){
+ stage='';selectPupil(pupil);pickRole(next);
+}
+function commitDirectory(next){
+ localStorage.setItem(directoryKey,JSON.stringify(next));db=next;
+}
+function handleAccount(data){
+ db=readDirectory();
+ if(stage==='child'||stage==='parent'){
+ const found=(stage==='parent'?db.parents:db.pupils).find(x=>x.id===data.code);
+ if(!found)return 'Check your six-digit code and use the same browser you registered in.';
+ if(stage==='child')openProfile('child',found);
+ else{owner=found.id;openProfile('parent',db.pupils.find(x=>x.owner===owner))}
+ }else if(stage==='create'){
+ const name=clean(data.name);if(name.length<2)return 'Choose a nickname with at least two letters.';
+ const id=newCode(db);commitDirectory({...db,parents:[...db.parents,{id,name}]});
+ owner=id;openProfile('parent',null);
+ }else if(stage==='centre'&&centres.includes(data.centre)){
+ centre=data.centre;openProfile('centre',db.pupils.find(x=>x.centre===centre));
+ }else if(stage==='add'&&parentAccount()){
+ const name=clean(data.name);if(name.length<2)return 'Choose a nickname with at least two letters.';
+ if(db.pupils.some(x=>x.owner===owner&&x.name.toLowerCase()===name.toLowerCase()))return 'Choose a different nickname for each child.';
+ const pupil={id:newCode(db),owner,name,centre:centres.includes(data.centre)?data.centre:''};
+ commitDirectory({...db,pupils:[...db.pupils,pupil]});openProfile('parent',pupil);
+ }else if(stage==='link'&&centres.includes(data.centre)){setCentre(data.centre)}
+}
+function setCentre(name){
+ if(role!=='parent'||!current||current.owner!==owner)return;
+ db=readDirectory();
+ const pupil={...current,centre:name};
+ commitDirectory({...db,pupils:db.pupils.map(x=>x.id===pupil.id?pupil:x)});
+ if(!name){delete s.assigned;delete s.lastTask;save()}
+ openProfile('parent',pupil);
+}
+document.addEventListener('submit',e=>{
+ if(e.target.id!=='trial-form')return;
+ e.preventDefault();
+ try{const message=handleAccount(Object.fromEntries(new FormData(e.target)));if(message)document.getElementById('trial-error').textContent=message}
+ catch{const error=document.getElementById('trial-error');if(error)error.textContent='Could not save this trial. Check browser storage and try again.'}
+});
+const strip=()=>'<div class="demo-strip"><span>Trial · '+(role==='child'?clean(current?.name):role)+' view</span>'+(!game?button('Show me around','tour'):'')+(role==='parent'&&page!=='family'&&!game?go('Family dashboard','family'):'')+button('Switch role','switch-role')+'</div>';
 function login(){
  const choices=[['child','Child'],['parent','Adult'],['centre','Centre']];
  return `<section class="launch" aria-labelledby="club-title">
   <div class="mc-welcome"><img src="${logoUrl}" alt="Best Brains"><h1 id="club-title">Times Tables <span>Club</span></h1><p>Practise your 2 to 12 times tables</p><div class="mc-friends" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div>  <div class="mc-login"><h2>Choose your logon</h2>
   <div class="logons">${choices.map(([id,label])=>`<button type="button" data-do="role:${id}">${label} logon</button>`).join('')}</div>
-  <div class="launch-sign">Demo only · No real accounts</div></div>
+  <div class="launch-sign">Local trial · Use fictional details only</div></div>
  </section>`;
 }
 function familyPage(){
- return '<section class="demo-shell"><span class="demo-tag">Parent demo</span><h1>My children</h1>'+
- '<div data-guide="learner">'+(!family.registered?'<p>Add the sample child to try the registration flow.</p>'+button('Add sample child','family:add'):
-  '<h2>Sample learner</h2><p>You can always see this learner’s report, with or without a centre link.</p>'+go('View progress report','parents'))+'</div>'+
- '<section data-guide="centre-link"><h2>Centre: '+(family.linked?'Sample Centre':'Not linked')+'</h2>'+
- (!family.registered?'<p>Add the sample child before linking a centre. Sharing is off by default.</p>':
-  !family.linked?button('Link to Sample Centre','family:link','alt'):
-   '<p class="demo-note" role="status">Report sharing is '+(family.shared?'on. Sample Centre can view this report.':'off. Only the parent can view this report.')+'</p>'+
-   button(family.shared?'Stop sharing report':'Share report with Sample Centre','family:share','alt')+' '+button('Unlink centre','family:unlink','text'))+
- '</section></section><section class="demo-shell" data-guide="mock"><h2>Year 4 MTC rehearsal</h2><p>Give your child a full practice check: 3 warm-ups and 25 scored questions. This is not the official school check.</p>'+
- (family.registered?go('Run the full MTC rehearsal','mock'):'<p>Add the sample child to run the rehearsal.</p>')+'</section>';
-}
-function centrePage(){
- const allowed=centreCanRead(family);
- return '<section class="demo-shell"><span class="demo-tag">Centre demo</span><h1>Sample Centre</h1><p data-guide="centre-overview"><strong>'+Number(allowed)+' shared '+(allowed?'learner':'learners')+'</strong> · Only reports a parent has chosen to share are shown.</p></section>'+
- (allowed?'<div class="demo-shell"><h2>Sample learner</h2><p>Parent has shared this report with Sample Centre.</p></div>'+
-  tutorPractice()+renderAnalytics(s,{role:'centre'})+'<details class="demo-centre-report"><summary>Open individual fact report</summary>'+parentPage({centre:true})+'</details>':
-  '<section class="demo-shell" data-guide="no-shares"><h2>No reports shared</h2><p>To try the dashboard, add and link the sample learner in Parent view, then turn on report sharing.</p></section>');
+ const allowed=role==='parent'?family.registered:centreCanRead(family);
+ const directory=roster(db,role,owner,centre,current);
+ if(role==='parent'&&!current)return directory+'<section class="db-panel" data-guide="start"><h1>Register your first child</h1><p>Keep your parent code for your next visit. Each child gets a separate code, maths record and Buddy.</p><p>Choose home practice or a centre. Registering at a centre automatically gives its tutors access to your child’s progress.</p><button class="db-btn gold" data-do="stage:add">Register a child</button></section>';
+ return directory+dashboard(s,family,role,period,clean(current?.name),centre||current?.centre)+(allowed?'<details class="db-detail"><summary>Full report and multiplication fact map</summary>'+parentPage({centre:role==='centre'})+'</details>':'');
 }
 const tourDialog=document.createElement('dialog');
 tourDialog.id='child-tour';
@@ -361,16 +397,16 @@ window.addEventListener('resize',()=>{if(tourDialog.open){tourTarget?.scrollInto
 window.addEventListener('scroll',positionTour,{passive:true});
 function pickRole(r){
  role=roles.includes(r)?r:'guest';
- try{sessionStorage.setItem('bb-role-demo-role',role)}catch{}
+
  rout(homePage(role,''));
- if(role!=='guest'){let seen=false;try{seen=!!localStorage.getItem('bb-role-demo-tour-'+role+'-seen')||(role==='child'&&!!localStorage.getItem('bb-role-demo-tour-seen'))}catch{}if(!seen)openTour();}
+ if(role!=='guest'&&(role==='child'||current)){let seen=false;try{seen=!!localStorage.getItem('bb-role-demo-tour-'+role+'-seen')||(role==='child'&&!!localStorage.getItem('bb-role-demo-tour-seen'))}catch{}if(!seen)openTour();}
 }
 
 function render({focus=false}={}){
  page=homePage(role,page);
  const active=(role==='child'||role==='parent')&&!!game,isMock=active&&game.mode!=='practice',mockPage=isMock||page==='mock',scene=!isMock&&((active&&!game.quiet)||(!result&&!active&&['home','practice','lab','worlds'].includes(page)));document.body.classList.toggle('mock',mockPage);document.body.classList.toggle('mtc-ui',mockPage);document.body.classList.toggle('reduce-motion',!!s.reduceMotion||focusPrefs());document.body.classList.toggle('scene-page',scene);document.body.dataset.area=isMock?'mock':page;
- let body=active?((isMock||game.quiet)?gameView():questView()):result?resultView():({home,lab,practice,mock,progress:notebook,assets:sheet,worlds:worldPicker,parents:()=>family.registered?renderAnalytics(s,{role:'parent'})+parentPage():familyPage(),login,family:familyPage,centre:centrePage})[page]();
- root.innerHTML=(scene?worldArt(currentWorld(),'page-scenery'):'')+(role==='guest'?'':strip())+(role==='child'&&!mockPage?header():'')+
+ let body=stage?accountForm(stage,db,parentAccount()):active?((isMock||game.quiet)?gameView():questView()):result?resultView():({home,lab,practice,mock,progress:notebook,assets:sheet,worlds:worldPicker,parents:familyPage,login,family:familyPage,centre:familyPage})[page]();
+ root.innerHTML=(scene?worldArt(currentWorld(),'page-scenery'):'')+(role==='guest'||stage?'':strip())+(role==='child'&&!mockPage?header():'')+
  '<main id="main" tabindex="-1">'+body+'</main>'+(role==='guest'?'':'<footer><span>Best Brains · Demo data only</span></footer>');
  if(focus){let heading=root.querySelector('h1')||root.querySelector('main');if(heading){heading.setAttribute('tabindex','-1');heading.focus({preventScroll:true});window.scrollTo(0,0)}}
 }
@@ -453,14 +489,27 @@ function enterKey(k){
 document.addEventListener('click',e=>{
  let k=e.target.closest('[data-key]');if(k){enterKey(k.dataset.key);return}
  let item=e.target.closest('[data-do]');if(!item)return;e.preventDefault();let [op,a,b]=item.dataset.do.split(':');
- if(op==='role' && role==='guest'){pickRole(a);return}
- if(op==='switch-role'){if(game&&!confirm('Leave this round? It won’t be saved.'))return;pickRole('guest');return}
+ if(op==='role'&&role==='guest'){stage=a;render({focus:true});return}
+ if(op==='stage'){stage=a==='back'?(stage==='create'?'parent':''):a;render({focus:true});return}
+ if(op==='guest-play'){openProfile('child',{id:'guest',name:'Guest',centre:''});return}
+ if(op==='legacy'){owner='legacy';openProfile(a,db.pupils.find(x=>x.id==='legacy'));return}
+ if(op==='pupil'){
+ const pupil=pupilsFor(db,role,owner,centre).find(x=>x.id===a);
+ if(pupil)openProfile(role,pupil);return;
+ }
+ if(op==='switch-role'){if(game&&!confirm('Leave this round? It won’t be saved.'))return;owner='';centre='';period=7;openProfile('guest',null);return}
  if(op==='tour'){openTour();return}
  if(op==='tour-back'){openTour(step-1);return}
  if(op==='tour-next'){if(step===tourFlow.length-1)dismissTour();else openTour(step+1);return}
  if(op==='tour-close'){dismissTour();return}
- if(op==='family'){if(role==='parent'){family=changeFamily(family,a);if(!centreCanRead(family)){delete s.assigned;save()}storeFamily();render({focus:true});}return}
- if(op==='assign'&&role==='centre'&&centreCanRead(family)&&(!+a||tables.includes(+a))){s.assigned=+a;save();render();return}
+ if(op==='family'&&a==='unlink'){setCentre('');return}
+ if(op==='period'&&[0,7,28].includes(+a)&&(role==='parent'||role==='centre')){period=+a;render();return}
+ if(op==='pdf'&&role==='centre'&&centreCanRead(family)){downloadReport(item);return}
+ if(op==='coach'&&role==='parent'&&family.registered&&(a==='daily'||tables.includes(+a))){
+  role='child';owner='';
+  leave();page='practice';game=makeRound(s,a);game.quiet=true;history.pushState(null,'','#practice');render({focus:true});return;
+ }
+ if(op==='assign'&&role==='centre'&&centreCanRead(family)&&(!+a||tables.includes(+a))){s.assigned=+a;save();render();root.querySelector('[data-guide="assignment"]')?.scrollIntoView({block:"nearest"});return}
  if(role==='child'){
   if(op==='math'&&(Object.hasOwn(titles,a)||tables.includes(+a))){
    const round=makeRound(s,a);if(!round)return;
@@ -530,5 +579,22 @@ document.addEventListener('submit',e=>{
 document.addEventListener('change',e=>{if(e.target.name==='pace')pace=Number(e.target.value);if(e.target.id==='noPad')noPad=e.target.checked;if(e.target.id==='reduceMotion'){s.reduceMotion=e.target.checked;save();document.body.classList.toggle('reduce-motion',!!s.reduceMotion||focusPrefs())}if(e.target.id==='focusMode'){s.focusMode=e.target.checked;save();render();root.querySelector('#focusMode')?.focus({preventScroll:true})}});
 document.addEventListener('keydown',e=>{if(tourDialog.open)return;if(worldPreview&&e.key==='Escape'){root.querySelector('[data-do=closepreview]')?.click();return}if(!game||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;if(e.key==='Enter'&&e.target.closest?.('button:not([data-key]),button[data-key=Enter]'))return;if(/^\d$/.test(e.key)||['Backspace','Delete','Enter'].includes(e.key)){e.preventDefault();enterKey(e.key)}});
 document.addEventListener('visibilitychange',()=>{if(!game)return;if(document.hidden&&game.id&&Number.isFinite(game.deadline)){leave();rout('home');announce('Timed round stopped because you left the page.');return}if(document.hidden&&game.m){leave();result={kind:'interrupted'};render();return}if(document.hidden){game.hiddenAt=performance.now()}else if(game.hiddenAt!=null){game.hiddenMs=(game.hiddenMs??0)+Math.max(0,performance.now()-Math.max(game.hiddenAt,game.startedAt??game.hiddenAt));game.hiddenAt=null}});
+window.addEventListener('storage',e=>{
+ if(e.key!==storage&&e.key!==directoryKey&&e.key!==null)return;
+ try{
+  db=readDirectory();
+  if(role==='centre'||role==='parent'){
+    const list=pupilsFor(db,role,owner,centre);
+    selectPupil(list.find(x=>x.id===current?.id)||list[0]);
+  }else if(current){
+    current=db.pupils.find(x=>x.id===current.id)||current;
+    family={registered:true,linked:!!current.centre};
+  }
+  const latest=JSON.parse(localStorage.getItem(storage));
+  if(latest?.profile&&latest.facts)s=latest;
+  if(tourDialog.open)dismissTour();
+  if(!game)render();
+ }catch{}
+});
 window.addEventListener('popstate',()=>{if(tourDialog.open)dismissTour();rout(location.hash.slice(1)||'home')});
 document.body.classList.add('demo-app');page=homePage(role,location.hash.slice(1));render();

@@ -7,16 +7,20 @@ export const routes = {
 export const defaultPage = {child:'home',parent:'family',centre:'centre',guest:'login'};
 export const canOpen = (role, page) => role === 'guest' ? page === 'login' : (routes[role]?.includes(page) ?? false);
 export const homePage = (role, requested) => canOpen(role,requested) ? requested : (defaultPage[role] ?? 'login');
-export const initialFamily = {registered:false,linked:false,shared:false};
-export function changeFamily(family, action) {
-  if (action === 'add') return {...family,registered:true};
-  if (!family.registered) return family;
-  if (action === 'link') return {...family,linked:true,shared:false};
-  if (action === 'unlink') return {...family,linked:false,shared:false};
-  if (action === 'share' && family.linked) return {...family,shared:!family.shared};
-  return family;
+export const initialFamily={registered:false,linked:false};
+export function normaliseFamily(data){
+ const registered=data?.registered===true;
+ return {registered,linked:registered&&data.linked===true};
 }
-export const centreCanRead = f => f.registered && f.linked && f.shared;
+export function changeFamily(family,action){
+ if(action==='enrol')return {registered:true,linked:true};
+ if(action==='add')return {...family,registered:true};
+ if(action==='link'&&family.registered)return {...family,linked:true};
+ if(action==='unlink')return {...family,linked:false};
+ return family;
+}
+export const centreCanRead=f=>f.registered===true&&f.linked===true;
+
 export const tutorial = [
  {page:'home',target:'.mc-hero button',title:'Try a times tables check',copy:'Answer 25 questions. You get 6 seconds for each one. This is just for practice.'},
  {page:'home',target:'.mc-card.daily',title:'Warm up with 10 questions',copy:'Try a mix of times tables. Take as long as you need.'},
@@ -33,22 +37,18 @@ export const tutorial = [
 
 export function guideFor(role,family) {
  if(role==='child')return tutorial;
- if(role==='parent')return [
-  {page:'family',target:'[data-guide="learner"]',title:'Your child’s profile',copy:family.registered?'Open the report here. You keep access whether or not you share it with a centre.':'Add the sample child to try a report. Real names and contact details aren’t needed.'},
-  {page:'family',target:'[data-guide="centre-link"]',title:'Choose what the centre sees',copy:'Linking a centre does not share the report. You can turn sharing on or off whenever you want.'},
-  {page:'family',target:'[data-guide="mock"] h2',title:'Run the Year 4 rehearsal',copy:'There are 3 warm-ups, then 25 scored questions with 6 seconds each. Results stay in the demo and are not sent to school.'},
-  ...(family.registered?[
-  {page:'parents',target:'[data-analytics="summary"] h2',title:'See time played and results',copy:'See completed rounds, time played and accuracy. Example history is labelled separately from rounds played in this browser.'},
-  {page:'parents',target:'[data-analytics="speed"] h3',title:'Track how recall develops',copy:'This chart times correct answers in timed rounds. Compare it with accuracy, so getting faster never hides mistakes.'}
-  ]:[])
+ const page=role==='centre'?'centre':'family';
+ const tip=(name,title,copy)=>({page,target:'[data-guide="'+name+'"]',title,copy});
+ const centre=role==='centre';
+ if(centre&&!centreCanRead(family))return [tip('no-shares','Register a pupil','Choose Adult logon and register a child at this centre. Their maths progress will appear here automatically.')];
+ const enrol=tip('centre-link','Centre registration','Registering gives the centre access to existing and future maths results. Unlink the child to end access. You keep your report.');
+ if(!family.registered)return [tip('start','Add a child','Keep your parent code. Register a child for home practice or select a centre.')];
+ return [
+ tip('learner',centre?'Centre dashboard':'Family dashboard','Download the full progress report here. The summary below covers the last seven days by default.'),
+ tip('next',centre?'Plan the next lesson':'Practise together','Review the suggested facts and '+(centre?'set ten questions for the pupil.':'launch ten questions in child view.')),
+ centre?tip('assignment','Follow up on homework','Set a table, cancel an outstanding task or see the score from the last completed assignment.'):tip('mock','Run a mock check','Start with three warm-ups, followed by 25 scored questions. Each question allows six seconds.'),
+ tip('tables','Find tricky multiplication facts','Open a table to see which answers need more practice. Two correct sessions in a row make a fact secure.'),
+ ...(centre?[]:[enrol]),
+ {page,target:'[data-analytics="speed"] h3',title:'Track recall',copy:'Compare the time taken for correct answers with accuracy. Only completed rounds in this browser are shown.'}
  ];
- if(role==='centre')return [
-  {page:'centre',target:'[data-guide="centre-overview"]',title:'Your centre analytics',copy:'Start here to see how many learners have shared reports with this centre.'},
-  ...(centreCanRead(family)?[
-   {page:'centre',target:'.mc-assign',title:'Set times tables practice',copy:'Choose a table to add ten questions to the child’s home screen on this device.'},
-   {page:'centre',target:'[data-analytics="summary"] h2',title:'Check participation',copy:'Review rounds completed and time played for this learner. Example history is labelled separately.'},
-   {page:'centre',target:'[data-analytics="accuracy"] h3',title:'Look for changes over time',copy:'Compare accuracy and response speed. If a parent stops sharing, the learner’s report disappears from this view.'}
-  ]:[{page:'centre',target:'[data-guide="no-shares"] h2',title:'Reports are private by default',copy:'Linking a learner is not enough. A parent must also turn on report sharing before you can view their analytics.'}])
- ];
- return [];
 }
