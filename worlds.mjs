@@ -1,5 +1,5 @@
 export const worlds=[
- {id:'lab',name:'Bright Ideas Lab',quest:'Power up the lab',description:'Fire up the inventions, one fact at a time.',at:0,icon:'⚡',tone:'#0c4c87',spark:'#ffd450'},
+ {id:'lab',name:'Maths Studio',quest:'Practise multiplication',description:'Build confidence with each multiplication fact.',at:0,icon:'⚡',tone:'#0c4c87',spark:'#ffd450'},
  {id:'coral',name:'Coral Cove',quest:'Light up the reef',description:'Take a dive and light a trail through the reef.',at:2,icon:'✿',tone:'#076878',spark:'#80f1e1'},
  {id:'orbit',name:'Orbit Station',quest:'Recharge the station',description:'Get the little lunar outpost back online.',at:4,icon:'✦',tone:'#37337d',spark:'#d8acff'},
  {id:'canopy',name:'Canopy Camp',quest:'Cross the canopy',description:'Follow the lanterns through the treehouse bridges.',at:7,icon:'❋',tone:'#215e37',spark:'#ffe58d'},

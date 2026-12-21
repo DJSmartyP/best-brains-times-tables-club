@@ -63,7 +63,7 @@ export function createParentPdf(data,date,jpeg,child=null){
  const y=n=>842-n;
  const tx=(x,top,s,z=11,b=false,c=ink)=>'BT /F'+(b?'2':'1')+' '+z+' Tf '+c+' rg 1 0 0 1 '+x+' '+y(top)+' Tm ('+esc(s)+') Tj ET';
  const rect=(x,t,w,h,c)=>c+' rg '+x+' '+y(t+h)+' '+w+' '+h+' re f';
- const common=(n)=>[rect(0,0,595,99,'.93 .97 1'),jpeg?'q 139 0 0 53 432 767 cm /Logo Do Q':tx(437,49,'BEST BRAINS',14,true,blue),tx(35,33,'BEST BRAINS  /  BRAIN LAB',10,true,blue),tx(35,63,n===1?'Times tables progress':'Fact-by-fact next steps',22,true),tx(35,84,date+'  |  Years 3 and 4 practice',10,false,muted),rect(35,796,525,1,'.82 .87 .92'),tx(35,814,'Practice evidence from this browser only. Not a school assessment.',9,false,muted),tx(514,814,n+' of '+(child?3:2),9,false,muted)];
+ const common=(n)=>[rect(0,0,595,99,'.93 .97 1'),jpeg?'q 139 0 0 53 432 767 cm /Logo Do Q':tx(437,49,'BEST BRAINS',14,true,blue),tx(35,33,'BEST BRAINS  /  TIMES TABLES',10,true,blue),tx(35,63,n===1?'Times tables progress':'Fact-by-fact next steps',22,true),tx(35,84,date+'  |  Years 3 and 4 practice',10,false,muted),rect(35,796,525,1,'.82 .87 .92'),tx(35,814,'Practice evidence from this browser only. Not a school assessment.',9,false,muted),tx(514,814,n+' of '+(child?3:2),9,false,muted)];
  const p=common(1);
  const cards=[
   [data.mastered+'/11','Tables mastered','.88 .96 .92',green],
@@ -94,7 +94,7 @@ export function createParentPdf(data,date,jpeg,child=null){
  const gold='1 .80 .37', pale='.90 .96 1', cream='1 .96 .84', white='1 1 1';
  const third=[
   rect(0,0,595,842,'.97 .99 1'),rect(0,0,595,168,'.06 .22 .41'),rect(0,162,595,6,gold),
-  tx(34,37,'BEST BRAINS  /  BRAIN LAB',11,true,gold),tx(34,80,'My Brain Lab adventure',29,true,white),tx(34,112,'Look how far you have come!',15,false,white),tx(34,143,testTitle,9,true,'.77 .89 1'),
+  tx(34,37,'BEST BRAINS  /  TIMES TABLES',11,true,gold),tx(34,80,'My times tables progress',29,true,white),tx(34,112,'Look how far you have come!',15,false,white),tx(34,143,testTitle,9,true,'.77 .89 1'),
   rect(35,193,525,260,pale),child.scene?'q 525 0 0 260 35 '+y(453)+' cm /Avatar Do Q':'',rect(49,214,267,215,pale),rect(35,193,525,4,'.30 .57 .82'),
   tx(53,230,'MY GAME LEVEL',11,true,blue),tx(51,281,'Level '+kid.level,44,true,ink),
   tx(53,310,kid.rounds===1?'1 game round completed':kid.rounds+' game rounds completed',15,true),
@@ -104,7 +104,7 @@ export function createParentPdf(data,date,jpeg,child=null){
   tx(53,412,'Try the timer when you are ready.',10,false,muted),
   child.scene?'':child.avatar?'q 204 0 0 173 333 '+y(408)+' cm /Avatar Do Q':'',
   rect(330,396,215,43,'.06 .22 .41'),tx(342,413,child.avatarName||'My brain',15,true,white),
-  tx(342,430,child.world||'Brain Lab',9,false,white),
+  tx(342,430,child.world||'Maths Studio',9,false,white),
   rect(35,470,525,91,'.90 .97 .93'),tx(52,500,'What I can do',17,true),
   tx(52,522,achievement[0],11,true,green),
   tx(52,539,achievement[1],10,false,muted),
@@ -113,7 +113,7 @@ export function createParentPdf(data,date,jpeg,child=null){
   tx(52,639,kid.targets.length? (kid.kind==='revisit'?'Give these another go: ':'Try some new facts: ')+kid.targets.map(f=>f.a+' x '+f.b).join('   |   '):'Keep your facts fresh with a mixed practice round.',12,true),
   tx(52,667,kid.targets.length?'Pick one fact. Draw it as equal groups or use counters.':'Pick a fact you know and show it in two different ways.',11),
   tx(52,688,kid.targets.length?'Tell someone how you worked it out. Then try a short round.':'Try a short round. See if you can remember the answers a little faster.',11),
-  tx(52,719,'Try it on paper, with a grown-up, or in Brain Lab.',10,false,muted),
+  tx(52,719,'Try it on paper, with a grown-up, or in Times Tables Club.',10,false,muted),
   rect(35,796,525,1,'.82 .87 .92'),tx(35,814,'Be your best, one fact at a time.',10,true,blue),tx(514,814,'3 of 3',9,false,muted)
  ];
  return makePdf([p,detail,third],jpeg,child.scene||child.avatar);

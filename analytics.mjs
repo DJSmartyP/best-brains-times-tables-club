@@ -18,7 +18,7 @@ const series=[
  {key:'mock',label:'MTC mock',css:'mock-series'}
 ];
 const category=s=>s.mode==='mock'?'mock':s.timed?'practice':'untimed';
-const label=s=>series.find(x=>x.key===category(s)).label;
+const label=s=>s.activity?esc(s.activity):series.find(x=>x.key===category(s)).label;
 const rows=s=>(Array.isArray(s?.demoSessions)?s.demoSessions:[]).filter(x=>x&&
  bounded(x.at,1,8.64e15)&&bounded(x.durationMs,0,dayMs)&&Number.isInteger(x.correct)&&Number.isInteger(x.total)&&bounded(x.total,1,250)&&bounded(x.correct,0,x.total)&&
  (x.mode==='practice'||x.mode==='mock')&&typeof x.timed==='boolean')

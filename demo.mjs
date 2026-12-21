@@ -1,6 +1,6 @@
 export const roles = ['child', 'parent', 'centre'];
 export const routes = {
-  child: ['home','practice','lab','worlds'],
+  child: ['home','practice','lab','worlds','progress'],
   parent: ['family','parents','mock'],
   centre: ['centre']
 };
@@ -18,7 +18,11 @@ export function changeFamily(family, action) {
 }
 export const centreCanRead = f => f.registered && f.linked && f.shared;
 export const tutorial = [
-  {page:'home',target:'nav [data-do="go:practice"]',title:'Pick a game',copy:'Tap Games to choose a times table or try a mix.'},
+ {page:'home',target:'.mc-hero button',title:'Try a times tables check',copy:'Answer 25 questions. You get 6 seconds for each one. This is just for practice.'},
+ {page:'home',target:'.mc-card.daily',title:'Warm up with 10 questions',copy:'Try a mix of times tables. Take as long as you need.'},
+ {page:'home',target:'.mc-board',title:'Pick a times table',copy:'Tap a number to try 10 questions. Your score shows which tables to practise next.'},
+ {page:'home',target:'.mc-latest button',title:'See how you’re doing',copy:'Your maths notebook shows your scores and the facts you can try again.'},
+  {page:'home',target:'nav [data-do="go:practice"]',title:'Choose your speed',copy:'Tap Games to try five questions with or without a timer.'},
   {page:'practice',target:'.pace-options label:has([value="0"])',title:'Take your time',copy:'Pick No timer to practise without a clock.'},
   {page:'practice',target:'.tables [data-do="practise:2"]',title:'Choose a table',copy:'Tap 2× to practise your 2 times table. Each round has five questions.'},
   {page:'practice',example:true,target:'[data-key="Enter"]',title:'Send your answer',copy:'Tap the numbers or use your keyboard. Press Enter when your answer is ready.'},
@@ -41,6 +45,7 @@ export function guideFor(role,family) {
  if(role==='centre')return [
   {page:'centre',target:'[data-guide="centre-overview"]',title:'Your centre analytics',copy:'Start here to see how many learners have shared reports with this centre.'},
   ...(centreCanRead(family)?[
+   {page:'centre',target:'.mc-assign',title:'Set times tables practice',copy:'Choose a table to add ten questions to the child’s home screen on this device.'},
    {page:'centre',target:'[data-analytics="summary"] h2',title:'Check participation',copy:'Review rounds completed and time played for this learner. Example history is labelled separately.'},
    {page:'centre',target:'[data-analytics="accuracy"] h3',title:'Look for changes over time',copy:'Compare accuracy and response speed. If a parent stops sharing, the learner’s report disappears from this view.'}
   ]:[{page:'centre',target:'[data-guide="no-shares"] h2',title:'Reports are private by default',copy:'Linking a learner is not enough. A parent must also turn on report sharing before you can view their analytics.'}])
